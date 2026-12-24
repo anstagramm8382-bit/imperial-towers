@@ -1,0 +1,46 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoReels</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;900&family=Tajawal:wght@500;800&family=Amiri:wght@700&family=Lalezar&family=Changa:wght@800&family=Almarai:wght@800&family=El+Messiri:wght@700&family=Reem+Kufi:wght@700&family=Marhey:wght@700&family=Rubik:wght@900&family=Aref+Ruqaa:wght@700&family=Noto+Kufi+Arabic:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--b:#0e1117;--c:#181d27;--t:#eef1f6;--a:#19c37d}*{box-sizing:border-box}
+body{margin:0;background:var(--b);color:var(--t);font-family:Cairo,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}section{background:var(--c);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}label{display:block;font-size:.85rem;margin-top:8px}
+input,select,textarea,button{width:100%;font:inherit;border-radius:9px;border:1px solid #333c4d;background:#0f131b;color:var(--t);padding:8px}
+input[type=color]{height:40px;padding:3px}button{background:var(--a);color:#06251a;border:0;font-weight:900;margin-top:8px;cursor:pointer}
+button:disabled{opacity:.4}.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}textarea{min-height:110px}
+canvas{display:block;max-width:100%;max-height:60vh;margin:auto;background:#000;border-radius:10px}
+#st{position:sticky;bottom:0;background:var(--a);color:#06251a;padding:8px;text-align:center;font-weight:900}#st:empty{display:none}a{color:var(--a)}
+</style></head><body><main><dialog id="hello" style="background:var(--c);color:var(--t);border:0;border-radius:14px;text-align:center"><p>صدقة جارية • متاح ومجاني للجميع<br>«إنَّ الدالَّ على الخيرِ كفاعلِه»<br>تطوير: المهندس علي المعموري</p><form method="dialog"><button>ابدأ الاستخدام</button></form></dialog>
+<h1>🎬 AutoReels</h1>
+<section><h2>١. الفيديو</h2><input type="file" id="file" accept="video/*"><video id="v" playsinline preload="auto" style="display:none"></video>
+<details><summary>الإعدادات ومفتاح Gemini</summary>
+<label>مفتاح API (يُحفظ في متصفحك فقط)<input id="key" type="password" dir="ltr"></label>
+<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">احصل على مفتاح من Google AI Studio</a>
+<label>النموذج<input id="model" dir="ltr" value="gemini-flash-latest"></label><button id="check">فحص المفتاح</button><div id="usage"></div></details></section>
+
+<section><h2>٢. المقاطع</h2>
+<label>تعليمات الاستخراج<input id="prompt" value="استخرج أفضل اللقطات من الدرس، كل لقطة 30 إلى 90 ثانية، مكتملة المعنى، بعنوان جذاب"></label>
+<button id="ai">استخراج ذكي بـ Gemini</button><button id="all">الفيديو كاملاً</button>
+<label>سطر لكل مقطع: بداية - نهاية | العنوان<textarea id="clips" placeholder="0:30 - 1:15 | مقدمة الدرس"></textarea></label><div id="list"></div><button id="copyClips">نسخ قائمة المقاطع</button></section>
+
+<section><h2>٣. الترجمة</h2><button id="sub">توليد الكابشن بـ Gemini</button>
+<button id="tsave">حفظ الشكل الحالي كقالبي</button><button id="groq">توليد عبر Groq Whisper</button><label>مفتاح Groq<input id="gkey" type="password" dir="ltr"></label><label>استيراد SRT<input type="file" id="srtIn" accept=".srt"></label>
+<label>تعديل النص (بداية - نهاية | النص)<textarea id="cues"></textarea></label><button id="align">مزامنة التوقيت مع الصوت</button><button id="copySrt">نسخ النص</button><button id="srtOut">تنزيل SRT</button>
+<label>قالب جاهز<select id="tpl"><option value="">مخصص</option><option value="hormozi">هرموزي</option><option value="neon">نيون</option><option value="calm">درس هادئ</option><option value="pill">كبسولة</option></select></label><div class="g"><label>الخط<select id="font"><option>Cairo</option><option>Tajawal</option><option>Amiri</option><option>Lalezar</option><option>Changa</option><option>Almarai</option><option>El Messiri</option><option>Reem Kufi</option><option>Marhey</option><option>Rubik</option><option>Aref Ruqaa</option><option>Noto Kufi Arabic</option></select></label>
+<label>الحجم<input id="size" type="range" min="30" max="110" value="60"></label>
+<label>لون النص<input id="fg" type="color" value="#ffffff"></label><label>لون الكلمة النشطة<input id="hi" type="color" value="#ffd400"></label>
+<label>الخلفية<select id="box"><option value="outline">إطار خارجي</option><option value="none">بدون</option><option value="box">صندوق</option><option value="pill">كبسولة</option><option value="word">صندوق الكلمة</option><option value="neon">نيون</option><option value="shadow">ظل 3D</option><option value="band">شريط سينمائي</option></select></label>
+<label>الموضع<input id="pos" type="range" min="10" max="90" value="78"></label><label>الموضع الأفقي<input id="posx" type="range" min="10" max="90" value="50"></label><label>الحركة<select id="anim"><option value="active">تمييز الكلمة</option><option value="pop">نبض</option><option value="fill">تلوين تراكمي</option><option value="reveal">ظهور متتابع</option><option value="single">كلمة واحدة</option><option value="jump">قفزة</option><option value="static">ثابت</option></select></label><label>الدخول<select id="intro"><option value="fade">تلاشي</option><option value="slide">انزلاق</option><option value="zoom">تكبير</option><option value="none">بدون</option></select></label><label>كلمات السطر<input id="words" type="range" min="1" max="8" value="5"></label><label>سُمك الخط<input id="weight" type="range" min="400" max="900" value="900"></label><label>سُمك الإطار<input id="stroke" type="range" min="0" max="35" value="17"></label><label>عتمة خلفية النص<input id="alpha" type="range" min="0" max="100" value="80"></label><label>استدارة الحواف<input id="radius" type="range" min="0" max="60" value="12"></label><label>مدة الدخول والخروج (ms)<input id="speed" type="range" min="80" max="500" value="220"></label><label>لون الخلفية/الإطار<input id="bc" type="color" value="#000000"></label><label>التدوير<input id="rot" type="range" min="-15" max="15" value="0"></label></div></section>
+
+<section><h2>٤. الشكل والصوت</h2><div class="g">
+<label>الأبعاد<select id="ar"><option value="9,16">9:16 ريلز</option><option value="1,1">1:1</option><option value="4,5">4:5</option><option value="16,9">16:9</option></select></label>
+<label>التعبئة<select id="fill"><option value="blur">خلفية ضبابية</option><option value="color">لون</option><option value="crop">قص وملء</option></select></label>
+<label>لون الخلفية<input id="bg" type="color" value="#0b3d2e"></label><label>موضع القص<input id="cx" type="range" max="100" value="50"></label><label>التكبير<input id="zoom" type="range" min="1" max="2.5" step="0.05" value="1"></label><label>نعومة الضبابية<input id="blur" type="range" min="1" max="10" value="7"></label><label>العتمة<input id="dim" type="range" max="80" value="35"></label><label>الدقة<select id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="480">480p</option></select></label><label>الإطارات<select id="fps"><option value="30">30</option><option value="60">60</option></select></label><label>البت (Mbps)<input id="rate" type="number" min="2" max="20" value="8"></label><label>قالب المنصة<select id="plat"><option value="">مخصص</option><option value="9,16|1080|30|12">تيك توك/ريلز/شورتس</option><option value="9,16|1080|60|20">سلاسة 60fps</option><option value="4,5|1080|30|13">فيسبوك/إنستغرام 4:5</option><option value="16,9|1080|60|20">يوتيوب</option><option value="9,16|720|30|8">خفيف</option></select></label><label>الصوت يبدأ (ثانية)<input id="m1" type="number" min="0" value="0"></label><label>الصوت ينتهي (0=الكل)<input id="m2" type="number" min="0" value="0"></label></div>
+<label>صوت خلفي<input type="file" id="music" accept="audio/*"></label><button id="madd">حفظ الصوت في المكتبة</button><select id="lib"></select><div class="g"><button id="mdel">حذف من المكتبة</button><button id="mix">معاينة المزج / إيقاف</button></div><label>مستوى صوت الفيديو<input id="vvol" type="range" max="100" value="100"></label><label>مستوى الخلفي<input id="vol" type="range" max="100" value="15"></label>
+<label><input type="checkbox" id="sil" style="width:auto"> حذف فترات الصمت</label></section>
+
+<section><h2>٥. المعاينة والتصدير</h2><canvas id="cv" width="720" height="1280"></canvas><input id="seek" type="range" value="0" step="0.1">
+<button id="exp">تصدير كل المقاطع</button><label><input type="checkbox" id="resume" style="width:auto"> إكمال المتبقي (تخطي المقاطع المصدرة)</label><a href="#" id="stop">إيقاف التصدير</a><button id="shareVid" hidden>مشاركة آخر فيديو</button><div id="out"></div></section>
+<section><h2>المشاريع المحفوظة</h2><input id="pname" placeholder="اسم المشروع"><button id="psave">حفظ</button><select id="plist"></select><div class="g"><button id="pload">فتح</button><button id="pdel">حذف</button></div></section>
+<button id="share">مشاركة الموقع</button>
+<footer style="text-align:center;padding:14px">تطوير: المهندس علي المعموري<br>جميع الحقوق محفوظة © 2026</footer></main><div id="st"></div><script src="app.js"></script></body></html>
