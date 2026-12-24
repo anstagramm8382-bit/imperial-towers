@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>إمبراطورية الأبراج – الإصدار 3</title>
+<meta name="claude:search" content="لعبة إدارة أعمال ثلاثية الأبعاد بأسلوب Idle Tycoon مع ليل ونهار وبالون هدايا ونقرات أرباح. يبني اللاعب الطوابق ويؤجرها للشركات ويوظف العاملين ويطوّر البرج.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{--bg:#101a2c;--ink:#f4f7ff;--card:#1d2b43;--acc:#16a085;--gold:#ffd166}
+@media(prefers-color-scheme:light){:root{color-scheme:dark}}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+*{box-sizing:inherit;margin:0;padding:0;font-family:system-ui,Tahoma,sans-serif}
+html,body{height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#263b59,#0b1425 70%);color:var(--ink)}
+body{display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;padding:10px 12px;font-weight:800;gap:9px}
+#money{font-size:23px;color:var(--gold);letter-spacing:.2px}
+#view{flex:1;min-height:0;position:relative;touch-action:none;border-block:1px solid #ffffff18;box-shadow:inset 0 0 45px #06101f55}
+canvas{display:block}
+#toast{position:absolute;top:8px;inset-inline:12px;text-align:center;pointer-events:none;font-weight:700;color:#14304a;text-shadow:0 0 6px #fff}
+#panel{height:34%;overflow:auto;padding:9px 10px;background:linear-gradient(180deg,#142238,#101a2c);border-top:1px solid #ffffff18}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;background:linear-gradient(145deg,#243650,#1a2a42);border:1px solid #ffffff12;border-radius:14px;padding:10px 11px;margin-bottom:7px;font-size:13px;box-shadow:0 3px 9px #0002}
+small{display:block;opacity:.8}
+button{background:linear-gradient(145deg,#1bb38e,#087c69);color:#fff;border:1px solid #ffffff22;border-radius:11px;padding:9px 12px;font-weight:800;font-size:12px;white-space:nowrap}
+button:disabled{opacity:.4}
+nav{display:flex;gap:5px;padding:7px;background:#0b1424;border-top:1px solid #ffffff18}
+nav button{flex:1;background:#1c2b42;color:#c8d5e8}
+nav button.on{background:linear-gradient(145deg,#1bb38e,#087c69);color:#fff;box-shadow:0 3px 12px #0b9b7a55}
+svg{width:100%;height:70px}
+svg.map{height:90px;margin-bottom:6px}
+nav button{min-width:0;padding:10px 0;font-size:12px}
+header{gap:8px;padding:8px}header>div{flex:1;background:linear-gradient(145deg,#263c5a,#17263d);border:1px solid #ffffff18;border-radius:16px;padding:9px 12px;box-shadow:0 5px 18px #0004}
+.bar{height:6px;border-radius:6px;background:#0003;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#22c55e);transition:width .4s}
+#view{background:linear-gradient(#4aa8e8,#d9f3ff)}#view canvas{position:relative}
+.pop{position:absolute;pointer-events:none;font-weight:900;font-size:20px;color:#ffd84d;text-shadow:0 2px 0 #5a3a00;animation:up .9s forwards;z-index:2}@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#toast{z-index:3}#toast:not(:empty){background:#fffd;border-radius:20px;padding:6px;text-shadow:none}
+.row{border:1px solid #ffffff1f;border-radius:14px;padding:10px}button{box-shadow:0 3px 0 #0005}button:active{transform:translateY(2px);box-shadow:none}
+nav button{font-size:10px;border-radius:12px;padding:7px 0}nav b{display:block;font-size:19px}
+</style>
+</head>
+<body>
+<header><div><div id="money"></div><small id="rate"></small></div><div id="info" style="text-align:end">إمبراطورية الأبراج</div></header>
+<div id="view"><div id="toast"></div><div id="camhint" style="position:absolute;bottom:9px;inset-inline:10px;text-align:center;font-size:11px;color:#fff;text-shadow:0 1px 4px #123;pointer-events:none">اسحب لتدوير البرج • قرّب بإصبعين أو بعجلة الفأرة</div></div>
+<div id="panel"></div>
+<nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='tycoon1';
+const STAGES=[['مكتب صغير',1,0],['برج تجاري',6,60000],['ناطحة سحاب',40,1500000]];
+const TYPES=[['تقنية',14,3,'#3b82f6'],['تسويق',9,1,'#ec4899'],['مالية',22,5,'#f59e0b'],['طبية',17,4,'#10b981'],['ناشئة',6,1,'#8b5cf6']];
+const ROLES={reception:['استقبال',2,'رضا +8'],cleaner:['عامل نظافة',1.5,'رضا +10'],accountant:['محاسب',3,'ضريبة أقل'],manager:['مدير',6,'إيجار +8%'],engineer:['مهندس',4,'بناء أرخص 5%']};
+const FAC={elevator:['المصعد',800],cafe:['المقهى',1500],parking:['موقف السيارات',1200],facade:['واجهة البرج',2500],meeting:['قاعة الاجتماعات',2000]};
+const NAMES=['علي','زينب','حسن','مريم','كرار','نور','سجاد','رقية','مصطفى','فاطمة'];
+const fresh=()=>({money:1500,district:0,blds:{},sound:1,hq:1,stage:0,floors:[{lv:1,t:{n:'ناشئة',c:'#8b5cf6',rent:6,left:180}}],staff:[],fac:{elevator:0,cafe:0,parking:0,facade:0,meeting:0},loan:0,earned:0,hist:[],claimed:{},day:'',inv:null,bonus:0,music:0,days:[],dayInc:0,dayT:0,last:Date.now()});
+let S=fresh(),away=0;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.floors){S={...S,...d};away=Math.min(28800,(Date.now()-d.last)/1000)}}catch(e){}
+const save=()=>{S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fmt=n=>{const u=['','K','M','B','T'];let i=0;while(Math.abs(n)>=1000&&i<4){n/=1000;i++}return (i?n.toFixed(2):Math.floor(n))+u[i]};
+const DIST=[['وسط المدينة',0,1,'#7cc47a'],['الحي التجاري',25000,1.5,'#a8b5c4'],['الكورنيش',200000,2.5,'#e8d39a'],['المنطقة المالية',2000000,4,'#8fbfb4']];
+const holiday=()=>[11,0].includes(new Date().getMonth()),boost=()=>S.bonus>Date.now();
+const INV=[['سندات آمنة',60,1.01,1.03],['صندوق عقاري',180,.95,1.2],['شركة ناشئة',300,.5,1.8]];
+const invAmt=()=>Math.floor(Math.min(S.money*.25,eco().inc*600+5000));
+const bonusCost=()=>Math.round(eco().sal*120+200);
+const mult=()=>STAGES[S.stage][1]*DIST[S.district][2];
+const smult=()=>Math.max(mult(),...Object.entries(S.blds).map(([i,b])=>STAGES[b.stage][1]*DIST[i][2]));
+const passive=()=>Object.values(S.blds).reduce((a,b)=>a+b.inc,0);
+function go(i){const b=S.blds[i];if(!b)return false;S.blds[S.district]={floors:S.floors,fac:S.fac,stage:S.stage,inc:S.floors.reduce((a,f)=>a+rent(f),0)};delete S.blds[i];S.district=i;S.floors=b.floors;S.fac=b.fac;S.stage=b.stage;for(const k in offers)delete offers[k];return true}
+let ac;function beep(){if(!S.sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(990,t+.08);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+const role=r=>S.staff.filter(s=>s.r==r).reduce((a,s)=>a+1+(s.lv-1)*.5,0);
+const sat=()=>Math.max(0,Math.min(100,50+role('cleaner')*10+role('reception')*8+S.fac.cafe*7+S.fac.elevator*5+S.fac.parking*4-S.floors.length*3+(boost()?12:0)));
+const rent=f=>f.t?f.t.rent*(1+.5*(f.lv-1))*mult()*(.6+sat()/200)*(1+.08*role('manager')+.06*S.fac.facade+.05*S.fac.meeting)*(holiday()?1.2:1)*(boost()?1.1:1):0;
+function eco(){const inc=S.floors.reduce((a,f)=>a+rent(f),0)+passive(),sal=S.staff.reduce((a,s)=>a+ROLES[s.r][1]*s.lv*smult()*.6,0),up=S.floors.length*mult(),int=S.loan*.001,tax=Math.max(0,inc-sal-up)*Math.max(.03,.12-.02*role('accountant'));return{inc,sal,up,int,tax,net:inc-sal-up-int-tax}}
+const floorCost=()=>Math.round(600*Math.pow(1.65,S.floors.length-1)*mult()*Math.max(.6,1-.05*role('engineer')));
+const lvCost=f=>Math.round(350*Math.pow(2.2,f.lv-1)*mult());
+const facCost=k=>Math.round(FAC[k][1]*Math.pow(2.5,S.fac[k])*mult());
+const hireCost=r=>Math.round(ROLES[r][1]*150*smult()*(1+S.staff.filter(s=>s.r==r).length));
+const loanSize=()=>3000*mult();
+let toastT;const toast=m=>{$('toast').textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').textContent='',2500)};
+const pay=c=>{if(S.money<c)return false;S.money-=c;return true};
+
+const offers={};
+function offer(i){const ok=TYPES.filter(t=>t[2]<=S.floors[i].lv+S.stage*2),t=ok[Math.random()*ok.length|0];return offers[i]={n:t[0],c:t[3],rent:Math.round(t[1]*(.85+Math.random()*.3)),tried:false}}
+
+/* ثلاثي الأبعاد */
+let winMat,lampMat,gift,giftAt=8,fx=[],combo=0,lastTap=0,night=-1,sun,scene,cam,ren,world,movers=[],th=.3,ph=1.3,dist=17.5;
+const geo={},mats={};
+const mat=(c,o=1)=>mats[c+o]||(mats[c+o]=new THREE.MeshLambertMaterial({color:c,transparent:o<1,opacity:o}));
+function box(x,y,z,w,h,d,c,o,p=world){const m=new THREE.Mesh(geo.b,mat(c,o));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=!o;m.receiveShadow=true;p.add(m);return m}
+function part(geom,x,y,z,w,h,d,c,p=world,o){const m=box(x,y,z,w,h,d,c,o,p);m.geometry=geom;return m}
+const cyl=(x,y,z,r,h,c,p)=>part(geo.c,x,y,z,r,h,r,c,p),ball=(x,y,z,r,c,p)=>part(geo.s,x,y,z,r,r,r,c,p);
+function person(x,y,z,c,range,sit){
+ const g=new THREE.Group(),skin='#d9a27e',shirt=c||'#315b83',dark='#263449';
+ const limb=(a,b,r1,r2,col,parent=g)=>{const m=part(new THREE.CylinderGeometry(r1,r2,b,9),a,b/2,0,1,1,1,col,parent);return m};
+ // legs with articulated trouser shapes and shoes
+ for(const k of[-.105,.105]){
+  const leg=box(k,sit?.24:.23,.035,.115,.34,.14,dark,1,g);
+  const shoe=box(k,sit?.075:.045,.13,.13,.09,.25,'#182333',1,g);shoe.rotation.x=-.08;
+ }
+ // torso, shoulders and shirt details
+ const torso=part(new THREE.CapsuleGeometry(.17,.25,4,8),0,.56,0,1,1,1,shirt,g);
+ box(0,.76,0,.22,.11,.19,shirt,1,g);
+ box(0,.73,.102,.12,.11,.035,'#eef4f8',1,g);
+ // tie and collar
+ const tie=part(new THREE.ConeGeometry(.045,.28,4),0,.57,.13,1,1,1,'#c94d58',g);tie.rotation.z=Math.PI;
+ box(-.065,.72,.13,.095,.055,.025,'#f5f7f8',1,g);box(.065,.72,.13,.095,.055,.025,'#f5f7f8',1,g);
+ // arms, cuffs and hands
+ for(const k of[-1,1]){
+  const arm=new THREE.Group();arm.position.set(k*.19,.67,0);g.add(arm);
+  const upper=box(k*.035,-.105,0,.115,.24,.12,shirt,1,arm);upper.rotation.z=k*.12;
+  const fore=box(k*.055,-.25,.095,.105,.22,.105,shirt,1,arm);fore.rotation.x=-.45;fore.rotation.z=k*.08;
+  box(k*.055,-.355,.17,.11,.055,.11,'#e9eef1',1,arm);
+  ball(k*.055,-.405,.18,.065,skin,arm);
+ }
+ // head, ears, neck, hair cap and swept fringe
+ box(0,.79,0,.11,.13,.11,skin,1,g);
+ ball(0,.99,0,.17,skin,g);
+ for(const k of[-1,1])ball(k*.166,.99,0,.045,skin,g);
+ ball(0,1.115,-.035,.17,'#382820',g);
+ for(let i=0;i<5;i++){const tuft=part(geo.s,-.12+i*.06,1.17+(i%2)*.025,-.025,.085,.14,.10,'#382820',g);tuft.rotation.z=(i-2)*-.12}
+ // face details looking toward camera
+ for(const k of[-1,1]){
+  box(k*.065,1.005,.145,.052,.055,.025,'#fffdf4',1,g);
+  ball(k*.065,1.005,.164,.022,'#27303b',g);
+  box(k*.065,1.047,.145,.065,.018,.025,'#3b2b25',1,g);
+ }
+ ball(0,.965,.17,.025,skin,g);
+ box(0,.91,.155,.09,.018,.018,'#8e5140',1,g);
+ // subtle moustache
+ box(0,.94,.18,.12,.035,.035,'#493027',1,g);
+ g.position.set(x,y,z);
+ if(sit){g.position.y+=.02;g.rotation.y=Math.PI;movers.push({sit:g,p:Math.random()*6,y:g.position.y})}
+ else movers.push({g,x,range,s:.35+Math.random()*.4,p:Math.random()*6});
+ world.add(g);
+}
+function tree(x,z){cyl(x,.35,z,.12,.7,'#7a4a24');ball(x,1,z,.55,'#2f8f4e');ball(x+.22,1.35,z,.38,'#43a862')}
+function car(c){const g=new THREE.Group();box(0,.3,0,1.5,.3,.7,c,1,g);box(-.1,.58,0,.8,.28,.64,c,1,g);box(-.1,.6,0,.82,.18,.66,'#1e3a52',1,g);for(const x of[-.48,.48])for(const z of[-.34,.34]){const w=cyl(x,.16,z,.17,.12,'#111827',g);w.rotation.x=Math.PI/2}world.add(g);return g}
+let signMat;function sign(y){if(!signMat){const c=document.createElement('canvas');c.width=512;c.height=96;const q=c.getContext('2d');q.fillStyle='#14304a';q.fillRect(0,0,512,96);q.fillStyle='#ffd166';q.font='bold 54px Tahoma';q.textAlign='center';q.textBaseline='middle';q.fillText('إمبراطورية الأبراج',256,50);signMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})}const m=box(0,y,1.2,4,.75,.12,'#000');m.material=signMat}
+function build(){
+ if(!scene)return;scene.remove(world);world=new THREE.Group();scene.add(world);movers=[];
+ sun.castShadow=!!S.hq;ren.setPixelRatio(S.hq?Math.min(devicePixelRatio,1.5):1);
+ // landscaped city plot and streets
+ box(0,-.34,0,48,.5,36,DIST[S.district][3]);
+ box(0,-.06,7.1,48,.12,5.2,'#303b4d');
+ for(let x=-23;x<24;x+=3.2){box(x,.008,7.1,1.5,.018,.09,'#f5d77c')}
+ box(0,-.01,-1,17,.08,17,'#8297a0');
+ // surrounding blocks, with real facade rhythm and lit windows
+ for(let k=0;k<10;k++){
+  const x=-21+k*4.65;if(Math.abs(x)<9)continue;
+  const h=4+(k*7%10),z=-11-(k%3)*2.2,c=['#536b86','#b17d69','#78899b','#637f79'][k%4];
+  box(x,h/2,z,3.4,h,3.4,c);box(x,h+.08,z,3.55,.16,3.55,'#34475e');
+  for(let y=.65;y<h-.35;y+=.85)for(let dx of[-1.05,0,1.05]){
+   box(x+dx,y,z+1.73,.68,.48,.045,'#b9e7f4');box(x+dx,y,z+1.76,.08,.5,.035,'#d5e2e8');
+  }
+ }
+ const trim=['#dce8f2','#43a6d8','#e7b75c','#9b83d8','#e28ca9'][S.fac.facade%5],H=1.95,W=8.2,D=5.4;
+ // building podium and foundation
+ box(0,-.02,0,W+.8,.28,D+.8,'#26384b');
+ box(0,.16,0,W,.12,D,'#b5c4cd');
+ // visible open-front tower floors; each floor has furnished office interiors
+ S.floors.forEach((f,i)=>{
+  const y=i*H,company=f.t,wall=company?company.c:'#53677b';
+  const floor=box(0,y+.05,0,W,.15,D,'#b28a61');floor.userData.floor=i;
+  // side and rear walls, glass front and structural columns
+  box(0,y+.98,-D/2,W,1.72,.16,'#d7e2e8');
+  box(-W/2,y+.98,0,.16,1.72,D,'#dce6eb');box(W/2,y+.98,0,.16,1.72,D,'#dce6eb');
+  box(0,y+.98,D/2,.10,1.72,.10,trim,.95);
+  for(let x=-3.7;x<=3.71;x+=1.23){box(x,y+.98,D/2-.06,.055,1.62,.07,'#e6f4fa');box(x,y+.98,-D/2+.1,.07,1.62,.12,'#8297a8')}
+  for(let x of[-W/2,W/2])for(let z of[-D/2,D/2])box(x,y+.98,z,.18,1.86,.18,trim);
+  // ceiling band and floor edge
+  box(0,y+1.84,0,W+.12,.12,D+.12,trim);
+  // workstations: desks, monitor, keyboard, chair and desk lamp
+  const desks=Math.min(4,2+f.lv);
+  for(let j=0;j<desks;j++){
+   const x=-3.0+j*2.0,z=-.35;
+   box(x,y+.62,z,.98,.10,.62,'#8b5a3c');
+   for(let dx of[-.42,.42])for(let dz of[-.23,.23])box(x+dx,y+.31,z+dz,.055,.58,.055,'#4a5662');
+   box(x,y+.99,z-.18,.48,.43,.06,'#263445');box(x,y+1.0,z-.135,.41,.34,.018,company?'#5fd1e8':'#4e6b86');
+   box(x,y+.69,z+.12,.34,.025,.16,'#26313d');
+   // chair
+   box(x,y+.38,z+.83,.48,.12,.48,'#34465b');box(x,y+.72,z+1.03,.46,.55,.12,'#40536a');
+   for(let dx of[-.17,.17])box(x+dx,y+.17,z+.83,.055,.38,.055,'#303b49');
+   if(company){const n=movers.length;person(x,y+.17,z+.58,company.c,.22,true);movers[n].sit.rotation.y=Math.PI}
+  }
+  // reception counter and potted plants
+  box(-3.1,y+.48,1.8,1.5,.72,.55,'#79553e');box(-3.1,y+.86,1.5,1.5,.08,.6,'#d5a66d');
+  cyl(3.2,y+.32,1.8,.22,.36,'#a96c48');ball(3.2,y+.72,1.8,.34,'#29965d');
+  // warm ceiling fixtures
+  for(let x of[-2.6,0,2.6]){box(x,y+1.77,-1.9,.55,.035,.22,'#fff0c2');}
+  // warm ceiling fixtures, recessed panels and visible HVAC details
+  for(let x of[-2.6,0,2.6]){
+   box(x,y+1.77,-1.9,.55,.035,.22,'#fff0c2');
+   box(x,y+1.70,-1.9,.68,.035,.32,'#d8e2e8');
+  }
+  // glass meeting room partition and door
+  box(1.15,y+.95,-1.65,.055,1.55,1.25,'#9ed9e8',.38);
+  box(1.15,y+.95,-1.02,.07,1.55,.07,trim);
+  box(1.15,y+.35,-1.34,.07,.12,.04,'#d8e6eb');
+  // filing cabinets, wall art and office equipment
+  for(let z of[-2.05,-1.55]){
+   box(-3.65,y+.52,z,.42,.86,.42,'#71869a');
+   for(let h of[.30,.55,.80])box(-3.65,y+h,z+.215,.30,.025,.018,'#d9e3e9');
+  }
+  box(3.55,y+1.20,-2.55,.62,.48,.035,'#c6d5de');
+  box(3.55,y+1.20,-2.51,.48,.34,.012,company?company.c:'#e5b95d');
+  // floor planters and tall indoor plants
+  for(let x of[-3.55,3.55]){
+   cyl(x,y+.23,1.85,.20,.36,'#986545');
+   ball(x,y+.68,1.85,.29,'#348d5a');
+   ball(x+.15,y+.82,1.82,.18,'#48a96a');
+  }
+  // work desk accessories: keyboard, mouse, desk lamp and paper stacks
+  for(let j=0;j<desks;j++){
+   const x=-3.0+j*2.0,z=-.35;
+   box(x,y+.69,z+.17,.38,.025,.12,'#253342');
+   ball(x+.34,y+.70,z+.14,.045,'#c7d4dd');
+   cyl(x-.34,y+.83,z+.16,.045,.24,'#d6b76c');
+   box(x-.34,y+.97,z+.16,.22,.035,.12,'#f8e7b4');
+   box(x+.39,y+.70,z-.22,.15,.025,.20,'#dce5e8');
+  }
+  if(!company){box(0,y+.8,.7,1.6,.5,.08,'#e7b75c');box(0,y+.82,.64,1.42,.32,.025,'#fff0c2')}
+ });
+ const top=S.floors.length*H;
+ // roof terrace and rooftop equipment
+ box(0,top+.08,0,W+.4,.22,D+.4,'#344b61');
+ box(0,top+.22,0,W,.08,D,'#8ea2ad');
+ box(-2.8,top+.48,-1.7,1.1,.42,1.1,'#b6c5ce');box(2.8,top+.48,-1.7,1.1,.42,1.1,'#b6c5ce');
+ sign(top+1.0);
+ // tower glass curtain-wall edges, lobby doors and branded entrance
+ box(0,.92,D/2+.06,2.15,1.55,.10,'#80c7e2',.45);
+ box(-.58,.72,D/2+.13,.06,1.25,.035,'#e6f6fb');box(.58,.72,D/2+.13,.06,1.25,.035,'#e6f6fb');
+ box(0,.18,D/2+.22,3.1,.12,.45,trim);
+ // projecting entrance canopy with supports and illuminated signage
+ box(0,1.78,D/2+.75,3.9,.16,1.15,'#34495e');
+ box(0,1.87,D/2+.75,3.65,.045,1.02,'#7fc9e2',.72);
+ for(const x of[-1.72,1.72])box(x,.92,D/2+.72,.09,1.65,.09,'#d7e6ed');
+ // external curtain-wall grid along visible side elevations
+ for(let y=.35;y<top;y+=H){
+  for(let x of[-W/2-.035,W/2+.035]){
+   box(x,y+.85,0,.055,1.55,D-.18,'#b8dce9',.28);
+   for(let z=-2.2;z<=2.21;z+=1.1)box(x*1.01,y+.85,z,.07,1.58,.055,'#dcebf1');
+  }
+ }
+ // lobby reception island, decorative lights and seating
+ box(-2.55,.48,2.05,1.35,.72,.55,'#74513b');
+ box(-2.55,.86,2.05,1.42,.08,.60,'#d5ad75');
+ box(-2.55,1.03,1.78,.62,.20,.035,'#eaf4f7');
+ for(let x of[1.75,2.65]){box(x,.38,2.35,.68,.12,.62,'#52677c');box(x,.68,2.58,.68,.52,.12,'#60788e')}
+ // elevator shaft on right side with moving lift
+ if(S.fac.elevator){box(4.55,top/2,0,.95,top,1.2,'#a6d9eb',.45);for(let y=0;y<top;y+=H)box(4.55,y+.1,.62,.98,.08,.08,'#eaf7ff');movers.push({lift:box(4.55,.65,0,.78,1.05,1.0,'#e5a93e'),top})}
+ // external amenities and parking
+ const shop=(x,z,c,roof)=>{box(x,.65,z,2.2,1.3,1.8,c);box(x,1.34,z,2.5,.16,2.05,roof);box(x,.5,z+.92,.52,.95,.06,'#75513b');for(let dx of[-.68,.68])box(x+dx,.76,z+.93,.48,.52,.05,'#a8e2f2')};
+ if(S.fac.cafe)shop(-6.1,1.0,'#f4d89a','#c85a4a');if(S.fac.meeting)shop(6.1,-2.2,'#aab8d8','#4f61a0');
+ for(let i=0;i<Math.min(6,S.fac.parking*2);i++){const g=car(['#e85b56','#4e8dc6','#e6b84f'][i%3]);g.position.set(6.3,0,2.4+i*.85)}
+ // boulevard trees, flower beds and street lamps
+ for(const x of[-11,-9,9,11]){tree(x,3.1);tree(x,-4.2)}
+ for(let x=-8;x<=8;x+=2){box(x,.12,4.1,1.4,.22,.72,'#426e55');ball(x,.48,4.1,.38,'#398b58')}
+ for(const x of[-7,7]){cyl(x,.95,5.2,.055,1.9,'#36465a');ball(x,1.95,5.2,.2,'#ffe6a1').material=lampMat}
+ // visible pedestrians around the lobby
+ for(let i=0;i<7;i++)person(-4.2+i*1.35,.12,4.65,i%2?'#344f76':'#b46c49',.55,false);
+ ['#e85b56','#f4f7fb','#36a6bd'].forEach((c,i)=>movers.push({car:car(c),off:i*11,d:i%2?-1:1,z:7+i%2*1.15}));
+ // distant clouds
+ for(let k=0;k<4;k++){const x=-14+k*9,y=12+k%2*2,g=new THREE.Group();world.add(g);for(let j=0;j<4;j++)part(geo.s,j*.8,j%2*.35,0,.8,.6,.6,'#ffffff',g);g.position.set(x,y,-14);g.traverse(o=>o.castShadow=false);movers.push({cloud:g,x})}
+ if(holiday()){for(let k=0;k<3;k++)part(geo.n,-4,.6+k*.45,2.8,.8-k*.18,.8,.8-k*.18,'#15803d');ball(-4,2,2.8,.14,'#facc15');for(let k=0;k<50;k++)movers.push({snow:ball((k*7.3)%20-10,0,(k*3.7)%14-6,.045,'#ffffff'),off:k*.37})}
+}
+function init3d(){
+ const v=$('view');ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.65));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;v.appendChild(ren.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(45,1,.1,200);
+ const hemi=new THREE.HemisphereLight('#f4f8ff','#65736c',.88);scene.add(hemi);winMat=new THREE.MeshBasicMaterial({color:'#dff4ff'});lampMat=new THREE.MeshBasicMaterial({color:'#fef9c3'});const d=sun=new THREE.DirectionalLight('#ffe9bd',.68);d.position.set(9,28,15);d.castShadow=true;d.shadow.mapSize.set(1024,1024);Object.assign(d.shadow.camera,{left:-15,right:15,top:25,bottom:-10});scene.add(d);
+ geo.b=new THREE.BoxGeometry(1,1,1);geo.s=new THREE.SphereGeometry(1,10,8);geo.c=new THREE.CylinderGeometry(1,1,1,10);geo.n=new THREE.ConeGeometry(1,1,10);world=new THREE.Group();scene.add(world);
+ const size=()=>{const w=v.clientWidth,h=v.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};new ResizeObserver(size).observe(v);size();
+ const pts=new Map();let moved=0;
+ v.onpointerdown=e=>{pts.set(e.pointerId,e);moved=0;v.setPointerCapture(e.pointerId)};
+ v.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  if(pts.size==2){const q=[...pts.values()].find(p=>p.pointerId!=e.pointerId),dd=p=>Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY);dist*=dd(o)/Math.max(1,dd(e))}else{th-=dx*.008;ph=Math.max(.3,Math.min(1.5,ph-dy*.006))}
+  dist=Math.max(11,Math.min(65,dist));pts.set(e.pointerId,e)};
+ v.onpointerup=v.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type=='pointerup'&&moved<8){const r=ren.domElement.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);if(gift&&rc.intersectObject(gift,true).length){const g=Math.round(Math.max(300*mult(),eco().net*60));S.money+=g;S.earned+=g;pop(e,'🎁 +'+fmt(g));confetti(gift.position.y);giftAt=giftAt+40;giftAt=performance.now()/1000+35;scene.remove(gift);gift=null;beep();save();draw();return}
+  const h=rc.intersectObjects(world.children).find(h=>h.object.userData.floor!=null);if(h){const i=h.object.userData.floor,f=S.floors[i];if(!f.t){toast('الطابق '+(i+1)+' فارغ، أجّره من قائمة الشركات');tab='rent'}else if(Date.now()-lastTap>150){combo=Date.now()-lastTap<900?Math.min(20,combo+1):0;lastTap=Date.now();const g=Math.ceil(rent(f)*(.5+combo*.05));S.money+=g;S.earned+=g;pop(e,'+'+fmt(g)+(combo>2?' 🔥'+combo:''));beep()}draw()}}};
+ v.onwheel=e=>dist=Math.max(11,Math.min(65,dist+e.deltaY*.02));
+ (function loop(ms){requestAnimationFrame(loop);const t=(ms||0)/1000,cy=S.floors.length*.85+.3;
+  movers.forEach(m=>{if(m.g){const q=t*m.s+m.p;m.g.position.x=m.x+Math.sin(q)*m.range;m.g.rotation.y=Math.cos(q)>0?1.57:-1.57;m.g.children[0].position.z=Math.sin(q*14)*.06;m.g.children[2].position.z=-Math.sin(q*14)*.06}else if(m.sit)m.sit.position.y=m.y+Math.sin(t*5+m.p)*.012;else if(m.snow)m.snow.position.y=10-(t*.9+m.off)%10;else if(m.lift)m.lift.position.y=.6+(Math.sin(t*.7)+1)/2*Math.max(0,m.top-1.2);else if(m.cloud)m.cloud.position.x=(m.x+t*.35+20)%40-20;else m.car.position.set(((t*2.6+m.off)%36-18)*m.d,0,m.z)});
+  const k=(1-Math.cos(t/90*Math.PI*2))/2,n=Math.max(0,Math.min(1,(k-.55)*4));
+  if(Math.abs(n-night)>.02){night=n;const mix=(a,b)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),n).getHexString();$('view').style.background=`linear-gradient(${mix('#4aa8e8','#0b1437')},${mix('#d9f3ff','#4b3b78')})`;hemi.intensity=.72-.34*n;sun.intensity=.68-.5*n;winMat.color.set(mix('#dff4ff','#ffd866'));lampMat.color.set(mix('#e8e4c0','#fff3a0'))}
+  if(!gift&&t>giftAt){gift=new THREE.Group();part(geo.s,0,1.2,0,.7,.85,.7,'#f43f5e',gift);part(geo.s,0,1.2,0,.72,.3,.72,'#facc15',gift);box(0,0,0,.6,.5,.6,'#b45309',1,gift);scene.add(gift);gift.born=t}
+  if(gift){const a=t-gift.born;gift.position.set(-5+a*.7,cy+1+Math.sin(t*2)*.3,2);if(a>15){scene.remove(gift);gift=null;giftAt=t+30}}
+  fx=fx.filter(p=>{p.v.y-=.008;p.m.position.add(p.v);p.m.rotation.x+=.2;if(--p.life>0)return true;scene.remove(p.m)});
+  cam.position.set(dist*Math.sin(ph)*Math.sin(th),cy+dist*Math.cos(ph),dist*Math.sin(ph)*Math.cos(th));cam.lookAt(0,cy,0);ren.render(scene,cam)})();
+ build();
+}
+
+/* المؤثرات */
+function confetti(y){if(!scene)return;for(let i=0;i<60;i++){const m=box(0,y,1.5,.14,.14,.04,['#f43f5e','#facc15','#22d3ee','#a3e635','#c084fc'][i%5],1,scene);fx.push({m,life:70,v:new THREE.Vector3((Math.random()-.5)*.25,Math.random()*.22,(Math.random()-.5)*.15)})}}
+function pop(e,txt){const v=$('view'),r=v.getBoundingClientRect(),d=document.createElement('div');d.className='pop';d.textContent=txt;d.style.left=e.clientX-r.left-20+'px';d.style.top=e.clientY-r.top-20+'px';v.appendChild(d);setTimeout(()=>d.remove(),900)}
+
+/* الواجهة */
+let tab='build',down=false,shown='';
+const row=(t,s,b='')=>`<div class="row"><div>${t}<small>${s}</small></div><div style="display:flex;gap:5px">${b}</div></div>`;
+const btn=(a,l,c)=>`<button data-a="${a}" ${c!=null&&S.money<c?'disabled':''}>${l}${c!=null?' '+fmt(c):''}</button>`;
+const GOALS=[['أول مستأجر',()=>S.floors.some(f=>f.t),500],['3 طوابق',()=>S.floors.length>=3,1500],['وظّف 3 موظفين',()=>S.staff.length>=3,2000],['رضا 80%',()=>sat()>=80,5000],['اربح مليوناً',()=>S.earned>=1e6,100000],['امتلك ناطحة سحاب',()=>S.stage==2,1e6],['امتلك 3 مبانٍ',()=>Object.keys(S.blds).length>=2,250000]];
+const VIEWS={
+ map(){return '<svg class="map" viewBox="0 0 320 90">'+DIST.map((d,i)=>{const own=i==S.district||S.blds[i];return `<g data-a="go:${i}"><rect x="${i*80+4}" y="4" width="72" height="82" rx="8" fill="${d[3]}" opacity="${own?1:.4}" stroke="var(--ink)" stroke-width="${i==S.district?3:0}"/><text x="${i*80+40}" y="55" text-anchor="middle" font-size="28">${own?'🏢':'🔒'}</text></g>`}).join('')+'</svg>'+DIST.map((d,i)=>row(d[0],`الإيجارات ×${d[2]}`+(S.blds[i]?`، يدخل ${fmt(S.blds[i].inc)} بالثانية`:''),i==S.district?'أنت هنا':S.blds[i]?btn('go:'+i,'ادخل'):btn('buy:'+i,'اشترِ',d[1]))).join('')},
+ build(){const nx=STAGES[S.stage+1];return row('طابق جديد',`${S.floors.length} من 10`,S.floors.length<10?btn('floor','ابنِ',floorCost()):'اكتمل')+
+  (nx?row(nx[0],`يتطلب 8 طوابق، ودخلاً ×${nx[1]}. يُباع المبنى الحالي ويبقى الموظفون`,S.floors.length>=8?btn('stage','اشترِ',nx[2]):'مقفل'):'')+
+  S.floors.map((f,i)=>row(`مكتب ${i+1} (مستوى ${f.lv})`,f.t?f.t.n+' مستأجرة':'فارغ',f.lv<5?btn('up:'+i,'طوّر',lvCost(f)):'')).join('')+
+  Object.keys(FAC).map(k=>row(`${FAC[k][0]} (${S.fac[k]}/3)`,'يرفع الرضا أو قيمة الإيجار',S.fac[k]<3?btn('fac:'+k,S.fac[k]?'طوّر':'ابنِ',facCost(k)):'')).join('')},
+ rent(){return row('رضا المستأجرين '+Math.round(sat())+'%','تحت 35% تغادر الشركات')+S.floors.map((f,i)=>{if(f.t)return row(`مكتب ${i+1}: شركة ${f.t.n}`,`${fmt(rent(f))} بالثانية، العقد ${f.t.left} ثانية`);const o=offers[i]||offer(i);return row(`مكتب ${i+1}: عرض من شركة ${o.n}`,`إيجار أساسي ${fmt(o.rent*mult())}`,btn('sign:'+i,'وقّع')+(o.tried?'':btn('nego:'+i,'فاوض'))+btn('skip:'+i,'ارفض'))}).join('')},
+ staff(){return row('مكافأة للموظفين',boost()?'فعّالة الآن: رضا +12 وإيجار +10%':'دقيقتان: رضا +12 وإيجار +10%',boost()||!S.staff.length?'':btn('bonus','امنح',bonusCost()))+Object.keys(ROLES).map(r=>row(ROLES[r][0],ROLES[r][2],btn('hire:'+r,'وظّف',hireCost(r)))).join('')+S.staff.map((s,i)=>row(`${s.n}، ${ROLES[s.r][0]} (مستوى ${s.lv})`,`الراتب ${fmt(ROLES[s.r][1]*s.lv*smult()*.6)} بالثانية`,(s.lv<5?btn('train:'+i,'درّب',hireCost(s.r)*s.lv):'')+btn('fire:'+i,'سرّح'))).join('')},
+ money(){const e=eco(),h=S.hist,mx=Math.max(1,...h.map(Math.abs)),D=S.days.concat(S.dayInc),sum=n=>fmt(D.slice(-n).reduce((a,v)=>a+v,0)),top=Math.max(1,...D.slice(-14));return row('الدخل الصافي (يوم اللعبة = دقيقة)',`اليوم ${sum(1)}، الأسبوع ${sum(7)}، الشهر ${sum(30)}`)+'<svg viewBox="0 0 140 50" preserveAspectRatio="none">'+D.slice(-14).map((v,i)=>`<rect x="${i*10+1}" y="${50-v/top*48}" width="8" height="${v/top*48}" fill="var(--gold)"/>`).join('')+'</svg>'+
+  (S.inv?row('استثمار: '+INV[S.inv.k][0],'المبلغ '+fmt(S.inv.amt),Date.now()>=S.inv.at?btn('collect','حصّل'):'باقٍ '+Math.ceil((S.inv.at-Date.now())/1000)+' ثانية'):INV.map((v,k)=>row(v[0],`${v[1]/60} دقيقة، العائد من ${Math.round((v[2]-1)*100)}% إلى ${Math.round((v[3]-1)*100)}%`,invAmt()>=100?btn('inv:'+k,'استثمر '+fmt(invAmt())):'تحتاج 400')).join(''))+
+  row('موسيقى الخلفية',S.music?'مفعّلة':'متوقفة',btn('music','بدّل'))+`<svg viewBox="0 -35 60 70" preserveAspectRatio="none"><polyline fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>i+','+(-v/mx*32)).join(' ')}"/></svg>`+
+  row('الإيجارات',fmt(e.inc)+' بالثانية')+row('الرواتب',fmt(e.sal))+row('التشغيل والفواتير',fmt(e.up))+row('الضريبة',fmt(e.tax))+row('فائدة القرض',fmt(e.int))+
+  row('القرض',S.loan?'المتبقي '+fmt(S.loan):'تمويل فوري',S.loan?btn('repay','سدّد',S.loan):btn('loan','اقترض '+fmt(loanSize())))+row('المؤثرات الصوتية',S.sound?'مفعّلة':'متوقفة',btn('sound','بدّل'))+row('جودة الرسومات',S.hq?'عالية مع ظلال':'خفيفة للأجهزة الضعيفة',btn('hq','بدّل'))+row('بدء من جديد','يمسح كل التقدم',btn('reset',sure?'تأكيد المسح':'امسح'))},
+ goals(){return row('المكافأة اليومية','مرة كل يوم',S.day==new Date().toDateString()?'استُلمت':btn('daily','استلم'))+GOALS.map((g,i)=>row(g[0],'الجائزة '+fmt(g[2]),S.claimed[i]?'✓':g[1]()?btn('goal:'+i,'استلم'):'قيد التنفيذ')).join('')}
+};
+let sure=false;
+function draw(){const e=eco();$('money').textContent='💰 '+fmt(S.money);$('rate').textContent='الصافي '+fmt(e.net)+' بالثانية';$('info').innerHTML=STAGES[S.stage][0]+'<small>'+(sat()>=70?'😄':sat()>=35?'😐':'😠')+' الرضا '+Math.round(sat())+'%</small><div class="bar"><i style="width:'+sat()+'%"></i></div>';
+ if(down)return;const h=VIEWS[tab]();if(h!==shown)$('panel').innerHTML=shown=h;
+ [...$('nav').children].forEach(b=>b.className=b.dataset.t==tab?'on':'')}
+$('nav').innerHTML=Object.entries({build:'المبنى',map:'المدينة',rent:'الشركات',staff:'الموظفون',money:'المالية',goals:'المهام'}).map(([k,v])=>`<button data-t="${k}"><b>${{build:'🏗️',map:'🗺️',rent:'🏢',staff:'👥',money:'💰',goals:'🎯'}[k]}</b>${v}</button>`).join('');
+$('nav').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t){tab=t;sure=false;$('panel').scrollTop=0;draw()}};
+$('panel').onpointerdown=()=>down=true;
+addEventListener('pointerup',()=>setTimeout(()=>{down=false;draw()},50));addEventListener('pointercancel',()=>down=false);
+$('panel').onclick=ev=>{const d=ev.target.closest('[data-a]');if(!d)return;const [a,x]=d.dataset.a.split(':'),i=+x;let re=false;const before=S.money;
+ if(a=='go'){if(go(i))re=true;else if(i!=S.district)toast('اشترِ المنطقة أولاً')}
+ if(a=='buy'&&!S.blds[i]&&i!=S.district&&pay(DIST[i][1])){S.blds[i]={floors:[{lv:1,t:null}],fac:fresh().fac,stage:0,inc:0};re=go(i);toast('اشتريت مبنى في '+DIST[i][0])}
+ if(a=='sound')S.sound^=1;
+ if(a=='music')S.music^=1;
+ if(a=='bonus'&&!boost()&&S.staff.length&&pay(bonusCost())){S.bonus=Date.now()+120000;toast('ارتفعت معنويات الفريق')}
+ if(a=='inv'&&!S.inv){const amt=invAmt();if(amt>=100&&pay(amt))S.inv={k:i,amt,at:Date.now()+INV[i][1]*1000}}
+ if(a=='collect'&&S.inv&&Date.now()>=S.inv.at){const v=INV[S.inv.k],got=Math.round(S.inv.amt*(v[2]+Math.random()*(v[3]-v[2])));S.money+=got;toast((got>=S.inv.amt?'ربح ':'خسارة ')+fmt(Math.abs(got-S.inv.amt)));S.inv=null}
+ if(a=='hq'){S.hq^=1;re=true}
+ if(a=='floor'&&S.floors.length<10&&pay(floorCost())){S.floors.push({lv:1,t:null});re=true;toast('اكتمل بناء طابق جديد')}
+ if(a=='up'&&pay(lvCost(S.floors[i]))){S.floors[i].lv++;delete offers[i];re=true}
+ if(a=='fac'&&pay(facCost(x))){S.fac[x]++;re=true}
+ if(a=='stage'&&pay(STAGES[S.stage+1][2])){S.stage++;S.floors=[{lv:1,t:null}];for(const k in offers)delete offers[k];re=true;toast('مبروك! انتقلت إلى '+STAGES[S.stage][0])}
+ if(a=='sign'){const o=offers[i];S.floors[i].t={n:o.n,c:o.c,rent:o.rent,left:180};delete offers[i];re=true}
+ if(a=='nego'){const o=offers[i];if(Math.random()<.6){o.rent=Math.round(o.rent*1.2);o.tried=true;toast('وافقت الشركة على إيجار أعلى')}else{delete offers[i];toast('انسحبت الشركة')}}
+ if(a=='skip')offer(i);
+ if(a=='hire'&&pay(hireCost(x))){S.staff.push({r:x,lv:1,n:NAMES[Math.random()*NAMES.length|0]});re=true}
+ if(a=='train'&&pay(hireCost(S.staff[i].r)*S.staff[i].lv))S.staff[i].lv++;
+ if(a=='fire'){S.staff.splice(i,1);re=true}
+ if(a=='loan'&&!S.loan){S.loan=loanSize();S.money+=S.loan}
+ if(a=='repay'&&pay(S.loan))S.loan=0;
+ if(a=='daily'){S.day=new Date().toDateString();S.money+=500*mult();toast('استلمت المكافأة اليومية')}
+ if(a=='goal'&&!S.claimed[i]){S.claimed[i]=1;S.money+=GOALS[i][2]}
+ if(a=='reset'){if(sure){S=fresh();for(const k in offers)delete offers[k];re=true;sure=false}else sure=true}
+ if(re)build();if(re&&['floor','up','fac','stage','buy'].includes(a))confetti(a=='up'?i*1.8+1:S.floors.length*1.8);if(S.money!=before||a=='sign'||a=='sound'||a=='music')beep();save();down=false;draw()};
+let tick=0;
+setInterval(()=>{const now=Date.now(),gap=(now-S.last)/1000;const e=eco(),dt=Math.min(28800,Math.max(0,gap));
+ const g=e.net*dt*(dt>10?.5:1);S.money=Math.max(0,S.money+g);if(g>0)S.earned+=g;let re=false;S.dayInc+=g;if(++S.dayT>=60){S.days.push(S.dayInc);if(S.days.length>29)S.days.shift();S.dayInc=S.dayT=0}
+ S.floors.forEach(f=>{if(f.t&&--f.t.left<=0){if(sat()<35){toast('غادرت شركة '+f.t.n);f.t=null;re=true}else f.t.left=180}});
+ if(++tick%5==0){S.hist.push(e.net);if(S.hist.length>60)S.hist.shift()}
+ if(re)build();save();draw()},1000);
+if(away>60){const g=Math.max(0,eco().net*away*.5);S.money+=g;S.earned+=g;toast('أرباح غيابك: '+fmt(g))}
+let note=0;setInterval(()=>{if(!S.music||!ac||document.hidden)return;ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=[262,330,392,330,294,349,440,349][note++%8];g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.001,t+.55);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.6)},600);
+addEventListener('pagehide',save);
+if(holiday())toast('موسم نهاية السنة: الإيجارات +20%');
+save();draw();
+try{init3d()}catch(e){toast('تعذّر تشغيل العرض ثلاثي الأبعاد على هذا الجهاز')}
+</script>
+</body>
+</html>
