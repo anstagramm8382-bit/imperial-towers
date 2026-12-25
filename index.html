@@ -108,7 +108,7 @@ const pages = {
     });
     view.append(btn('إرسال للمراجعة', async () => {
       const i = $('#i').files[0];
-      const icon = i && await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(i); });
+      const icon = i ? await uploadImage(i) : null;
       const screenshots = []; for (const s of [...$('#sh').files].slice(0, 6)) screenshots.push(await uploadImage(s));
       if (!uploaded) throw new Error('انتظر اكتمال قراءة الملف');
       const key = uploaded;
