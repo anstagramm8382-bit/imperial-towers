@@ -37,6 +37,13 @@ footer{text-align:center;color:var(--m);font-size:12px;margin-top:24px}
 .brand{display:none;text-align:center;position:sticky;top:0;padding-top:60px}.brand>svg{width:300px;filter:drop-shadow(0 0 30px #0a84ff88)}.brand .word{font-size:56px}.brand ul{display:flex;gap:18px;justify-content:center;list-style:none;padding:24px 0;font-size:13px}
 @media(min-width:900px){.brand{display:block}}
 
+.auth-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:radial-gradient(120% 80% at 80% 0,#0b2a66,#030712 65%);overflow:auto}
+.auth-gate[hidden]{display:none!important}
+.auth-panel{width:min(100%,420px);padding:30px 24px;text-align:center;background:linear-gradient(160deg,#111d36,#081225);border:1px solid #2455a0;border-radius:24px;box-shadow:0 24px 80px #0009}
+.auth-panel .word{font-size:25px;margin:8px 0 24px}.auth-panel h1{font-size:23px;margin-bottom:8px}.auth-panel>p{color:var(--m);font-size:13px}
+.auth-panel form{display:grid;gap:12px;margin-top:22px}.auth-panel input{width:100%;min-width:0;height:50px;padding:0 14px;background:#071226;border:1px solid var(--l);border-radius:12px;font-size:16px}
+.auth-panel .go{width:100%;height:48px;margin:2px 0 0}.auth-panel #gateMessage{min-height:24px;margin-top:12px;color:#ffd36a;overflow-wrap:anywhere}.gate-switch{color:var(--cy);padding:8px}
+body.locked{overflow:hidden}body.locked .app,body.locked .brand,body.locked nav{display:none!important}
 /* Responsive layout hardening */
 html{min-width:320px;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{min-width:320px;min-height:100vh;min-height:100dvh;overflow-x:hidden}
@@ -118,6 +125,22 @@ footer{overflow-wrap:anywhere}
     <path d="M84 130v24M70 144l14 14 14-14M62 164v10h44v-10" fill="none" stroke="#19d3ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
 </svg>
+
+<section id="authGate" class="auth-gate" hidden aria-label="تسجيل الدخول">
+ <div class="auth-panel">
+  <svg width="76" height="76" viewBox="0 0 200 200"><use href="#logo"/></svg>
+  <div class="word">NEXORA<span>STORE</span></div>
+  <h1 id="gateTitle">تسجيل الدخول</h1>
+  <p>سجّل دخولك حتى تقدر تستخدم المتجر وتستعرض التطبيقات.</p>
+  <form id="gateForm">
+   <input id="gateEmail" type="email" autocomplete="username" placeholder="البريد الإلكتروني" required>
+   <input id="gatePassword" type="password" autocomplete="current-password" minlength="6" placeholder="كلمة المرور" required>
+   <button class="go" id="gateSubmit" type="submit">دخول إلى المتجر</button>
+  </form>
+  <p id="gateMessage" role="status" aria-live="polite"></p>
+  <button id="gateSwitch" class="gate-switch" type="button">ما عندك حساب؟ أنشئ حساب جديد</button>
+ </div>
+</section>
 
 <div class="app">
   <header>
@@ -226,10 +249,45 @@ document.addEventListener('click',ev=>{
 $('#q').oninput=draw;
 $('#sort').onclick=()=>{byRating=!byRating;draw();};
 $('#start').onclick=()=>$('#title').scrollIntoView({behavior:'smooth'});
-document.querySelector('header button[aria-label="الحساب"]').onclick=()=>session?message('أنت مسجل الدخول بالفعل.'):authDialog('login');
+document.querySelector('header button[aria-label="الحساب"]').onclick=()=>{if(session){show('<h2>حسابك</h2><p>'+esc(session.user?.email||'')+'</p><button class="go" id="logoutBtn">تسجيل الخروج</button>');$('#logoutBtn').onclick=async()=>{if(db){const r=await db.auth.signOut();if(r.error)message(r.error.message);else{$('#box').close();applySession(null);}}};}else applySession(null);};
 document.querySelector('header button[data-msg]').onclick=()=>authDialog('signup');
 document.querySelector('header button[aria-label="الإشعارات"]').onclick=()=>message('لا توجد إشعارات جديدة.');
-if(db)db.auth.getSession().then(({data})=>{session=data.session;updateAccount();});
+function applySession(next){
+ session=next||null;
+ document.body.classList.toggle('locked',!session);
+ $('#authGate').hidden=!!session;
+ updateAccount();
+}
+let gateMode='login';
+function gateModeSet(mode){
+ gateMode=mode;
+ $('#gateTitle').textContent=mode==='login'?'تسجيل الدخول':'إنشاء حساب جديد';
+ $('#gateSubmit').textContent=mode==='login'?'دخول إلى المتجر':'إنشاء الحساب';
+ $('#gatePassword').autocomplete=mode==='login'?'current-password':'new-password';
+ $('#gateSwitch').textContent=mode==='login'?'ما عندك حساب؟ أنشئ حساب جديد':'عندك حساب؟ سجّل دخولك';
+ $('#gateMessage').textContent='';
+}
+$('#gateSwitch').onclick=()=>gateModeSet(gateMode==='login'?'signup':'login');
+$('#gateForm').onsubmit=async ev=>{
+ ev.preventDefault();
+ if(!db){$('#gateMessage').textContent='تعذر الاتصال بخدمة تسجيل الدخول. تحقق من إعدادات Supabase.';return;}
+ const email=$('#gateEmail').value.trim(),password=$('#gatePassword').value;
+ const submit=$('#gateSubmit');submit.disabled=true;submit.textContent='جارٍ التحقق...';
+ try{
+  const result=gateMode==='login'
+   ?await db.auth.signInWithPassword({email,password})
+   :await db.auth.signUp({email,password});
+  if(result.error) $('#gateMessage').textContent=result.error.message;
+  else if(gateMode==='signup'&&!result.data.session) $('#gateMessage').textContent='تم إنشاء الحساب. افتح بريدك الإلكتروني وأكّد الحساب، ثم ارجع وسجّل الدخول.';
+  else if(result.data.session){applySession(result.data.session);$('#gateMessage').textContent='';}
+  else $('#gateMessage').textContent='تم إنشاء الحساب. سجّل الدخول للمتابعة.';
+ }catch(err){$('#gateMessage').textContent=err.message||'حدث خطأ غير متوقع.';}
+ finally{submit.disabled=false;submit.textContent=gateMode==='login'?'دخول إلى المتجر':'إنشاء الحساب';}
+};
+if(db){
+ db.auth.onAuthStateChange((_event,next)=>applySession(next));
+ db.auth.getSession().then(({data,error})=>{if(error)console.error(error);applySession(data?.session);});
+}else{applySession(null);$('#gateMessage').textContent='إعدادات Supabase غير مكتملة؛ لا يمكن تسجيل الدخول حالياً.';}
 loadApps();
 </script></body>
 </html>
