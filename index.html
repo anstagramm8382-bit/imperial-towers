@@ -951,9 +951,10 @@ start().catch(e => {
 
 const el = (tag, text, parent = view) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
 async function uploadImage(file) {
-  const { key, url } = await api('image_url', { type: file.type, size: file.size });
-  const r = await fetch(url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
-  if (!r.ok) throw new Error(`فشل رفع الصورة (${r.status})`);
+  const { key, token } = await api('image_url', { type: file.type, size: file.size });
+  const { data, error } = await sb.storage.from('iraq-store-files').uploadToSignedUrl(key, token, file, { contentType: file.type, cacheControl: '3600' });
+  if (error) throw new Error(`فشل رفع الصورة: ${error.message || 'خطأ من التخزين'}`);
+  if (!data) throw new Error('فشل رفع الصورة: لم يرجع التخزين تأكيداً');
   return key;
 }
 function picker(label, multiple, done) {
