@@ -1,11 +1,11 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>العراق ستور | IRAQ STORE</title>
+<!doctype html><html lang="ar" dir="rtl" class="booting"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>العراق ستور | IRAQ STORE</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap"><style>
 :root{color-scheme:dark;--c:#0A84FF;--bg:#060b18;--s:#111a2e;--t:#fff;--m:#9fb0cf;--l:#22304f}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.6 'IBM Plex Sans Arabic',system-ui;padding-bottom:80px}
 a{color:var(--c);text-decoration:none}header{position:sticky;top:0;z-index:2;background:var(--s);border-bottom:1px solid var(--l);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header img{height:36px}#brand{font-size:18px;margin:0;flex:1}#find{flex:1 1 100%;border-radius:99px;background:var(--bg)}main,footer{max-width:1000px;margin:auto;padding:12px 16px}
 footer{color:var(--m);text-align:center;font-size:13px}
-nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-around;gap:6px;padding:9px;background:rgba(17,26,46,.94);border:1px solid #2b3d60;border-radius:24px;box-shadow:0 14px 38px #0008;backdrop-filter:blur(18px);z-index:3}nav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:7px 4px;border-radius:17px;color:#aebbd2;font-size:12px;line-height:1.25;transition:background .2s,color .2s,transform .2s}nav a .ni{width:23px;height:23px;display:grid;place-items:center;font-size:21px;line-height:1}nav a.active{background:linear-gradient(145deg,#167ff0,#0758bf);color:#fff;box-shadow:0 5px 16px #0878ed55}nav a:active{transform:scale(.94)}body{padding-bottom:100px}body.out nav,body.out #find,body.out footer{display:none}
+nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-around;gap:6px;padding:9px;background:rgba(17,26,46,.94);border:1px solid #2b3d60;border-radius:24px;box-shadow:0 14px 38px #0008;backdrop-filter:blur(18px);z-index:3}nav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:7px 4px;border-radius:17px;color:#aebbd2;font-size:12px;line-height:1.25;transition:background .2s,color .2s,transform .2s}nav a .ni{width:23px;height:23px;display:grid;place-items:center;font-size:21px;line-height:1}nav a.active{background:linear-gradient(145deg,#167ff0,#0758bf);color:#fff;box-shadow:0 5px 16px #0878ed55}nav a:active{transform:scale(.94)}body{padding-bottom:100px}html.booting header,html.booting nav,html.booting footer,body.out header,body.out nav,body.out footer{display:none}body.out #find{display:none}body.out #view{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px 0}
 h2{font-size:18px;margin:24px 0 10px}h1{font-size:24px;margin:0}
 .chips,.hero,.shots{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.chips a{white-space:nowrap;padding:6px 16px;border-radius:99px;border:1px solid var(--l);background:var(--s);color:var(--t)}.chips a.on{background:var(--c);border-color:var(--c);color:#fff}
 .apps,.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.tile,.card{background:var(--s);border-radius:16px;padding:12px;border:1px solid var(--l);color:var(--t);overflow-wrap:anywhere}.card{margin-bottom:8px}
@@ -256,11 +256,40 @@ function login(mode = 'login') {
   };
 }
 async function start() {
+  // Fail closed: hide all storefront navigation before any network request.
+  document.body.classList.add('out');
+  document.documentElement.classList.remove('booting');
+  view.textContent = 'جار تجهيز تسجيل الدخول…';
+
   const configResponse = await fetch(API_BASE + '/api?a=config');
   if (!configResponse.ok) throw new Error('تعذر الاتصال بإعدادات المتجر');
   const c = await configResponse.json();
   if (!c.url || !c.key) throw new Error('إعدادات Supabase غير مكتملة على الاستضافة');
   sb = supabase.createClient(c.url, c.key);
+
+  const session = (await sb.auth.getSession()).data.session;
+  me = null;
+  if (session?.user) {
+    try {
+      await api('bootstrap', {});
+      me = await q(sb.from('nexora_profiles').select('*').eq('id', session.user.id).single());
+      if (me?.status === 'banned') { await sb.auth.signOut(); me = null; }
+    } catch (e) {
+      if (/سجّل الدخول|غير مصرح/i.test(e.message)) { await sb.auth.signOut(); me = null; }
+      else throw e;
+    }
+  }
+
+  // No authenticated user: show only the login screen. Do not load or render store pages.
+  if (!me) {
+    cats = [];
+    settings = { store_name: STORE_NAME, primary_color: '#0A84FF' };
+    document.querySelector('a[data-tab="admin"]').hidden = true;
+    document.body.classList.add('out');
+    render();
+    return;
+  }
+
   const [settingRows, categoryRows] = await Promise.all([
     q(sb.from('nexora_settings').select('*')).catch(e => {
       if (/nexora_settings|schema cache|does not exist|could not find the table/i.test(e.message)) return [];
@@ -271,33 +300,17 @@ async function start() {
   settings = Object.fromEntries(settingRows.map(r => [r.key, r.value]));
   settings.store_name ||= STORE_NAME;
   settings.primary_color ||= '#0A84FF';
-  const brand = settings.store_name || STORE_NAME;
+  const brand = settings.store_name;
   document.title = $('#brand').textContent = $('.name').textContent = brand;
   document.documentElement.style.setProperty('--c', settings.primary_color);
-  const session = (await sb.auth.getSession()).data.session;
-  me = null;
-  if (session) {
-    try {
-      await api('bootstrap', {});
-      const user = session.user;
-      if (user) me = await q(sb.from('nexora_profiles').select('*').eq('id', user.id).single());
-      if (me?.status === 'banned') { await sb.auth.signOut(); me = null; }
-    } catch (e) {
-      if (/سجّل الدخول|غير مصرح/i.test(e.message)) { await sb.auth.signOut(); me = null; }
-      else throw e;
-    }
-  }
   cats = categoryRows;
-  document.body.classList.toggle('out', !me);
+
+  document.body.classList.remove('out');
   const adminTab = document.querySelector('a[data-tab="admin"]');
   adminTab.hidden = !['super_admin', 'admin', 'moderator'].includes(me?.role);
   onhashchange = render;
   render();
-  sb.auth.onAuthStateChange((_event, sessionNow) => {
-    if (!sessionNow) { me = null; document.body.classList.add('out'); render(); }
-  });
 }
-run(start);
 
 const el = (tag, text, parent = view) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
 async function uploadImage(file) {
