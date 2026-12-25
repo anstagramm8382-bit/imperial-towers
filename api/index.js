@@ -27,7 +27,7 @@ async function signed(key,upload=false){
   if(error)throw error;
   return data.signedUrl;
  }
- const {data,error}=await storage.createSignedUrl(key,180);
+ const {data,error}=await storage.createSignedUrl(key,180,{download:true});
  if(error)throw error;
  return data.signedUrl;
 }
@@ -141,6 +141,24 @@ module.exports=async function(req,res){
   if(a==='set_role'){if(p.role!=='super_admin')return send(res,403,{error:'للمالك فقط'});const roles=['user','developer','moderator','admin'];if(!roles.includes(b.role)||b.id===p.id)return send(res,400,{error:'دور غير صالح'});const allowed=['apps','users','reports','categories','settings','storage','audit'];const permissions=(Array.isArray(b.permissions)?b.permissions:String(b.permissions||'').split(',')).map(clean).filter(x=>allowed.includes(x));const {error}=await client.from('nexora_profiles').update({role:b.role,permissions}).eq('id',b.id);if(error)throw error;await audit(p,'set_role',b.id,{role:b.role,permissions});return send(res,200,{ok:true});}
   if(a==='decide'){requirePermission(p,'reports');const {data:r,error}=await client.from('nexora_reports').select('app_id').eq('id',b.id).single();if(error)throw error;if(b.unpublish)await client.from('nexora_apps').update({is_published:false,status:'suspended'}).eq('id',r.app_id);const {error:ue}=await client.from('nexora_reports').update({decision:b.unpublish?'removed':'rejected',status:b.unpublish?'resolved':'dismissed',decided_by:p.id}).eq('id',b.id);if(ue)throw ue;return send(res,200,{ok:true});}
   if(a==='stats'){requirePermission(p,'apps');const since=new Date(Date.now()-365*86400000).toISOString();const {data,error}=await client.from('nexora_download_events').select('created_at,app_id,nexora_apps(name)').gte('created_at',since).limit(10000);if(error)throw error;return send(res,200,{rows:(data||[]).map(x=>({day:x.created_at.slice(0,10),app:x.nexora_apps?.name||'',total:1}))});}
+   if(a==='review_list'){
+    const appId=clean(b.app_id);
+    let query=client.from('nexora_reviews').select('app_id,rating,body,created_at').order('created_at',{ascending:false}).limit(1000);
+    if(appId){
+     const {data:app,error}=await client.from('nexora_apps').select('id,is_published,owner_id').eq('id',appId).maybeSingle();
+     if(error)throw error;
+     if(!app||(!app.is_published&&app.owner_id!==p.id&&!can(p,'apps')))return send(res,404,{error:'التطبيق غير موجود'});
+     query=query.eq('app_id',appId);
+    }
+    const {data,error}=await query;if(error)throw error;
+    return send(res,200,{rows:data||[]});
+   }
+   if(a==='review_count'){
+    requirePermission(p,'apps');
+    const {count,error}=await client.from('nexora_reviews').select('id',{count:'exact',head:true});
+    if(error)throw error;
+    return send(res,200,{count:count||0});
+   }
   if(a==='storage'){
    requirePermission(p,'storage');
    const storage=client.storage.from(STORAGE_BUCKET);
