@@ -220,7 +220,7 @@ module.exports=async function(req,res){
    if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
    if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
    const repoId=Number(b.repository_id),fullName=clean(b.full_name);
-   if(!Number.isSafeInteger(repoId)||repoId<=0||!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(fullName))return send(res,400,{error:'بيانات المستودع غير صالحة'});
+   if(!Number.isSafeInteger(repoId)||repoId<=0||!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName))return send(res,400,{error:'بيانات المستودع غير صالحة'});
    const result=await githubRepositoriesFor(profile,client);
    const selected=result.repositories.find(r=>r.id===repoId&&r.full_name.toLowerCase()===fullName.toLowerCase());
    if(!selected)return send(res,403,{error:'هذا المستودع غير متاح لهذا التثبيت. تحقق من Repository access في GitHub.'});
