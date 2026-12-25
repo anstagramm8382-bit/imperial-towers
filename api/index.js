@@ -105,5 +105,5 @@ module.exports=async function(req,res){
   if(a==='report'){const {error}=await client.from('nexora_reports').insert({app_id:b.app_id,reporter_id:p.id,reporter_email:clean(b.email).slice(0,200),reason:clean(b.reason).slice(0,1000),details:clean(b.details).slice(0,5000)});if(error)throw error;return send(res,200,{ok:true});}
   if(a==='delete_user')return send(res,501,{error:'حذف الحسابات متوقف مؤقتاً حتى تكتمل حماية ملكية ملفات التخزين.'});
   return send(res,404,{error:'عملية غير معروفة'});
- }catch(e){console.error('NEXORA API',e);send(res,e.status||500,{error:e.status?e.message:'حدث خطأ داخلي في الخادم'});}
+ }catch(e){console.error('IRAQ STORE API',e);send(res,e.status||500,{error:e.status?e.message:'حدث خطأ داخلي في الخادم'});}
 };
