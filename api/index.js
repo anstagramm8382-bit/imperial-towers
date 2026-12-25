@@ -51,6 +51,36 @@ async function githubRequest(pathname,token){
   if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:502});
   return data;
 }
+async function githubPost(pathname,token,body={}){
+  const response=await fetch('https://api.github.com'+pathname,{method:'POST',headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28','user-agent':'IRAQ-STORE','content-type':'application/json'},body:JSON.stringify(body)});
+  const raw=await response.text();
+  let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
+  if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:502});
+  return data;
+}
+async function githubRepositoriesFor(profile,client){
+  const {data:user,error}=await client.auth.admin.getUserById(profile.id);
+  if(error)throw error;
+  const meta=user?.app_metadata||{};
+  const installationId=clean(meta.github_app_installation_id);
+  if(!/^\\d+$/.test(installationId))throw Object.assign(Error('اربط تطبيق GitHub أولاً'),{status:409});
+  const jwt=githubAppJwt();
+  const installation=await githubRequest('/app/installations/'+installationId,jwt);
+  const account=installation.account||{};
+  if(!meta.github_account_login||String(account.login||'').toLowerCase()!==String(meta.github_account_login).toLowerCase()){
+    throw Object.assign(Error('حساب تثبيت GitHub لا يطابق الحساب المرتبط. أعد الربط.'),{status:409});
+  }
+  const tokenData=await githubPost('/app/installations/'+installationId+'/access_tokens',jwt,{});
+  if(!tokenData.token)throw Object.assign(Error('GitHub لم يُصدر رمز وصول للتثبيت'),{status:502});
+  const repositories=[];
+  for(let page=1;page<=10;page++){
+    const result=await githubRequest('/installation/repositories?per_page=100&page='+page,tokenData.token);
+    const batch=Array.isArray(result.repositories)?result.repositories:[];
+    repositories.push(...batch.map(r=>({id:Number(r.id),full_name:r.full_name,private:!!r.private,default_branch:r.default_branch||'main',permissions:r.permissions||{}})));
+    if(batch.length<100)break;
+  }
+  return {repositories,permissions:installation.permissions||{},account:account.login||'',selected:meta.github_selected_repository||null};
+}
 
 function setup(){
   const names=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
@@ -177,6 +207,27 @@ module.exports=async function(req,res){
    if(error)throw error;
    const m=user?.app_metadata||{};
    return send(res,200,{connected:!!m.github_app_installation_id,account:m.github_account_login||'',accountType:m.github_account_type||'',installationId:m.github_app_installation_id||null});
+  }
+  if(a==='github_repositories'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
+   const result=await githubRepositoriesFor(profile,client);
+   return send(res,200,result);
+  }
+  if(a==='github_select_repository'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
+   const repoId=Number(b.repository_id),fullName=clean(b.full_name);
+   if(!Number.isSafeInteger(repoId)||repoId<=0||!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(fullName))return send(res,400,{error:'بيانات المستودع غير صالحة'});
+   const result=await githubRepositoriesFor(profile,client);
+   const selected=result.repositories.find(r=>r.id===repoId&&r.full_name.toLowerCase()===fullName.toLowerCase());
+   if(!selected)return send(res,403,{error:'هذا المستودع غير متاح لهذا التثبيت. تحقق من Repository access في GitHub.'});
+   const {data:user,error}=await client.auth.admin.getUserById(profile.id);if(error)throw error;
+   const meta={...(user.app_metadata||{}),github_selected_repository:{id:selected.id,full_name:selected.full_name,private:selected.private,default_branch:selected.default_branch}};
+   const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
+   return send(res,200,{ok:true,selected:meta.github_selected_repository});
   }
   if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
   if(a==='blob_upload'){
