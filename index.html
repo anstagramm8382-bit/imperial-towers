@@ -664,7 +664,7 @@ const pages = {
       });
         const x = await api('inspect', { key: blob.url });
         if (mine !== pick) return;
-        uploaded = key;
+        uploaded = blob.url;
         if (!$('#n').value) $('#n').value = x.name || '';
         box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p><p class="admin-chip pending">تم فحص بنية الملف فقط — التوقيع والتطبيق يحتاجان مراجعة قبل النشر.</p>`;
       } catch (e) { box.textContent = 'تعذرت قراءة الملف، اختره مجدداً'; $('#f').value = ''; throw e; }
