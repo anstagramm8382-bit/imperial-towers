@@ -20,14 +20,14 @@ async function readBody(req){if(req.body&&typeof req.body==='object')return req.
 const clean=v=>String(v??'').trim();
 const makeKey=(folder,ext,owner='')=>folder+'/'+(owner?owner+'/':'')+crypto.randomUUID()+'.'+ext;
 const ownedApkKey=(key,userId)=>typeof key==='string'&&key.startsWith('apps/'+userId+'/')&&!key.includes('..')&&/^apps\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(key);
-async function signed(key,upload=false){
+async function signed(key,upload=false,download=false){
  const storage=setup().storage.from(STORAGE_BUCKET);
  if(upload){
   const {data,error}=await storage.createSignedUploadUrl(key);
   if(error)throw error;
   return data.signedUrl;
  }
- const {data,error}=await storage.createSignedUrl(key,180,{download:true});
+ const {data,error}=await storage.createSignedUrl(key,180,download?{download:true}:undefined);
  if(error)throw error;
  return data.signedUrl;
 }
@@ -99,7 +99,7 @@ module.exports=async function(req,res){
    const ip=clean(req.headers['x-forwarded-for']).split(',')[0]||clean(req.socket?.remoteAddress);const hash=crypto.createHmac('sha256',process.env.IP_SALT).update(ip).digest('hex');
    await client.from('nexora_download_events').insert({app_id:app.id,version_id:v.id,ip_hash:hash});
    await client.from('nexora_apps').update({download_count:Number(app.download_count||0)+1,downloads:Number(app.downloads||0)+1}).eq('id',app.id);
-   return send(res,200,{url:await signed(v.object_key)});
+   return send(res,200,{url:await signed(v.object_key,false,true)});
   }
   if(a==='profile_update'){
    const display=clean(b.display_name);
