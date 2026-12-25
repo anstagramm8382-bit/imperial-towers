@@ -552,7 +552,7 @@ nav[aria-label="التنقل الرئيسي"] a.active,nav[aria-label="التن�
   .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
-.app-mock-wrap{margin:4px 0 14px;padding:14px;border:1px solid #315477;border-radius:18px;background:linear-gradient(145deg,#12243a,#0b1424)}.app-mock-wrap>small{display:block;color:#9fb6d3;font-size:12px;margin-bottom:10px}.app-mock{display:flex;align-items:center;gap:12px;min-height:82px;padding:12px;border:1px solid #ffffff16;border-radius:15px;background:#0a1423}.app-mock-icon{width:60px;height:60px;flex:none;display:grid;place-items:center;border-radius:17px;background:linear-gradient(135deg,#087de5,#22c5e8);font-weight:800;color:white;overflow:hidden}.app-mock-icon img{width:100%;height:100%;object-fit:cover;border-radius:17px}.app-mock-meta{display:grid;gap:4px;min-width:0}.app-mock-meta b{font-size:16px;overflow-wrap:anywhere}.app-mock-meta span{font-size:11px;color:#9fb6d3}..upload-progress{margin:12px 0;padding:13px 15px;border:1px solid #315477;border-radius:14px;background:#0b1728}.upload-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.upload-progress-head strong{font-size:20px;color:#62c9ff;font-variant-numeric:tabular-nums}.upload-progress-head span{font-size:12px;color:#a9bad2}progress{display:block;width:100%;height:13px;accent-color:#20a9ef;border-radius:99px;overflow:hidden}progress::-webkit-progress-bar{background:#26364c;border-radius:99px}progress::-webkit-progress-value{background:linear-gradient(90deg,#087de5,#22c5e8);border-radius:99px}progress::-moz-progress-bar{background:linear-gradient(90deg,#087de5,#22c5e8);border-radius:99px}.background-upload{position:fixed;z-index:9999;right:14px;bottom:92px;width:min(380px,calc(100vw - 28px));padding:14px 16px;border:1px solid #d7b46a77;border-radius:17px;background:rgba(9,20,35,.97);box-shadow:0 16px 50px #000b;backdrop-filter:blur(16px)}.background-upload-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;color:#f0d99b}.background-upload-head strong{font-size:19px;color:#62c9ff;font-variant-numeric:tabular-nums}.background-upload progress{display:block;width:100%;height:11px}.background-upload p{margin:7px 0 0;color:#b7c7dc;font-size:12px}
+.app-mock-wrap{margin:4px 0 14px;padding:14px;border:1px solid #315477;border-radius:18px;background:linear-gradient(145deg,#12243a,#0b1424)}.app-mock-wrap>small{display:block;color:#9fb6d3;font-size:12px;margin-bottom:10px}.app-mock{display:flex;align-items:center;gap:12px;min-height:82px;padding:12px;border:1px solid #ffffff16;border-radius:15px;background:#0a1423}.app-mock-icon{width:60px;height:60px;flex:none;display:grid;place-items:center;border-radius:17px;background:linear-gradient(135deg,#087de5,#22c5e8);font-weight:800;color:white;overflow:hidden}.app-mock-icon img{width:100%;height:100%;object-fit:cover;border-radius:17px}.app-mock-meta{display:grid;gap:4px;min-width:0}.app-mock-meta b{font-size:16px;overflow-wrap:anywhere}.app-mock-meta span{font-size:11px;color:#9fb6d3}.upload-progress{margin:12px 0;padding:13px 15px;border:1px solid #315477;border-radius:14px;background:#0b1728}.upload-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.upload-progress-head strong{font-size:20px;color:#62c9ff;font-variant-numeric:tabular-nums}.upload-progress-head span{font-size:12px;color:#a9bad2}progress{display:block;width:100%;height:13px;accent-color:#20a9ef;border-radius:99px;overflow:hidden}progress::-webkit-progress-bar{background:#26364c;border-radius:99px}progress::-webkit-progress-value{background:linear-gradient(90deg,#087de5,#22c5e8);border-radius:99px}progress::-moz-progress-bar{background:linear-gradient(90deg,#087de5,#22c5e8);border-radius:99px}.background-upload{position:fixed;z-index:9999;right:14px;bottom:92px;width:min(380px,calc(100vw - 28px));padding:14px 16px;border:1px solid #d7b46a77;border-radius:17px;background:rgba(9,20,35,.97);box-shadow:0 16px 50px #000b;backdrop-filter:blur(16px)}.background-upload-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;color:#f0d99b}.background-upload-head strong{font-size:19px;color:#62c9ff;font-variant-numeric:tabular-nums}.background-upload progress{display:block;width:100%;height:11px}.background-upload p{margin:7px 0 0;color:#b7c7dc;font-size:12px}
 /* Developer workspace: clear, mutually exclusive sections */
 .developer-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;margin:0 0 16px;border:1px solid #344965;border-radius:16px;background:#0a1525;box-shadow:0 8px 24px #0003}
 .developer-tab{min-width:0;min-height:46px;padding:10px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#aebfd5;font-weight:800;box-shadow:none;transition:background .18s,border-color .18s,color .18s}
@@ -642,9 +642,79 @@ nav[aria-label="التنقل الرئيسي"] a.active,nav[aria-label="التن�
  .profile-switch-card{align-items:stretch;flex-direction:column}.profile-admin-switch{width:100%;justify-content:space-between}
 }
 @media(max-width:360px){.admin-stats-rich{gap:7px}.admin-stat-rich{padding:10px}.admin-stat-top small{font-size:10px}.admin-stat-icon{width:25px;height:25px}}
+
+/* Release 14 — category cards and rich application detail */
+.category-section{margin:0 0 22px;padding:18px;border:1px solid #354b65;border-radius:22px;background:linear-gradient(145deg,#14263d,#0c1727);box-shadow:0 14px 36px #0003}
+.category-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.category-section-head h2{margin:0;color:#f2eee5;font-size:20px}
+.category-section-head p{margin:5px 0 0;color:#9fb1c9;font-size:12px}
+.category-total{flex:none;padding:7px 11px;border:1px solid #d7b46a55;border-radius:99px;color:#e5cd94;background:#d7b46a12;font-size:11px;font-weight:800}
+.category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.category-card{display:flex;align-items:center;gap:11px;min-width:0;min-height:82px;padding:13px;border:1px solid #354b65;border-radius:17px;background:linear-gradient(145deg,#1a3049,#101b2b);color:#f4f6fa;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+.category-card:hover{transform:translateY(-3px);border-color:#d7b46a99;box-shadow:0 12px 25px #0004}
+.category-card-icon{width:45px;height:45px;display:grid;place-items:center;flex:none;border:1px solid #ffffff18;border-radius:14px;background:#ffffff0b;color:#e3c98e;font-size:22px}
+.category-card-copy{display:grid;gap:3px;min-width:0;flex:1}
+.category-card-copy strong{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.category-card-copy small{color:#94a9c3;font-size:10px}
+.category-card-arrow{color:#d7b46a;font-size:18px}
+.category-tone-1 .category-card-icon{color:#78c9f1;background:#178bd21c}
+.category-tone-2 .category-card-icon{color:#a9a0ff;background:#8a76ff18}
+.category-tone-3 .category-card-icon{color:#81d6bd;background:#38b99118}
+.detail-back{display:inline-flex;margin:0 0 13px;padding:8px 12px;border:1px solid #354b65;border-radius:12px;color:#c9d8ea;background:#101d30;font-size:12px;font-weight:800}
+.app-detail-hero{padding:22px;border:1px solid #d7b46a44;border-radius:24px;background:radial-gradient(ellipse at 5% 0,#d7b46a1b,transparent 42%),linear-gradient(130deg,#192f49,#0c1727 78%);box-shadow:0 18px 45px #0004}
+.app-detail-identity{display:flex;align-items:center;gap:17px;min-width:0}
+.app-detail-identity .ic{width:92px;height:92px;flex:none;border-radius:24px}
+.app-detail-title{min-width:0}.app-detail-title h1{margin:2px 0 4px;font-size:clamp(23px,4vw,34px);overflow-wrap:anywhere}
+.app-detail-title>p{margin:0 0 8px;color:#aebfd2;font-size:13px}
+.app-category-label{display:inline-flex;padding:5px 10px;border:1px solid #d7b46a55;border-radius:99px;background:#d7b46a12;color:#e8d29e;font-size:11px;font-weight:800}
+.app-detail-summary{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff16;color:#c0cde0;line-height:1.9}
+.app-detail-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}
+.app-detail-metrics>div{display:grid;gap:3px;min-width:0;padding:14px 10px;text-align:center;border:1px solid #354b65;border-radius:16px;background:linear-gradient(145deg,#14263d,#0d1828)}
+.app-detail-metrics strong{font-size:clamp(16px,2.5vw,21px);color:#f1d99e;overflow-wrap:anywhere}
+.app-detail-metrics span{color:#94a9c3;font-size:11px}
+.app-download-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 19px;border:1px solid #3b6483;border-radius:18px;background:linear-gradient(110deg,#123454,#10253a);margin:0 0 16px}
+.app-download-panel>div{min-width:0}.app-download-panel>div strong{font-size:16px;color:#e9d39e}.app-download-panel>div p{margin:4px 0 0;color:#aebfd2;font-size:12px}
+.app-download-panel .get{width:auto;min-width:190px;margin:0;white-space:nowrap}
+.ios-note{margin:10px 0 0;color:#d4e4f3;font-size:12px;line-height:1.8}
+.app-detail-section{margin:17px 0;padding:19px;border:1px solid #2e435d;border-radius:20px;background:linear-gradient(145deg,#13243a,#0c1727)}
+.app-detail-section h2{margin:0 0 13px;font-size:19px;color:#f0e6d1}
+.app-description{margin:0;color:#c1cede;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.app-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.app-info-item{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid #ffffff12;border-radius:13px;background:#0b1727}
+.app-info-item small{color:#8fa7c2;font-size:11px}
+.app-info-item strong{color:#e5edf7;font-size:13px;overflow-wrap:anywhere}
+.app-detail-shots{display:flex;gap:11px;overflow-x:auto;padding:2px 1px 8px;scroll-snap-type:x mandatory}
+.app-detail-shots img{height:clamp(210px,42vw,340px);width:auto;max-width:82vw;flex:none;object-fit:contain;scroll-snap-align:start;border:1px solid #ffffff1a;border-radius:15px;background:#081321}
+.review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.review-heading h2{margin:0 0 4px}.review-heading p{margin:0;color:#96abc4;font-size:12px}
+.review-total{padding:6px 10px;border:1px solid #d7b46a55;border-radius:99px;color:#e5cd94;font-size:11px}
+.review-card{padding:13px;margin:9px 0;border:1px solid #ffffff13;border-radius:14px;background:#0c1929}
+.review-stars{color:#e7c77f;font-size:15px;letter-spacing:1px}.review-stars span{margin-inline-start:8px;color:#91a7c2;font-size:11px;letter-spacing:0}
+.review-card p{margin:7px 0 0;color:#c2cede;line-height:1.8;white-space:pre-wrap}
+.review-empty{padding:18px;text-align:center;border:1px dashed #3a506b;border-radius:14px;color:#91a7c2;font-size:13px}
+@media(max-width:900px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+ .category-section{padding:12px;border-radius:17px}
+ .category-section-head h2{font-size:17px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .category-card{min-height:72px;padding:9px;gap:8px;border-radius:14px}
+ .category-card-icon{width:38px;height:38px;border-radius:12px;font-size:19px}
+ .category-card-copy strong{font-size:12px}.category-card-copy small{font-size:9px}
+ .app-detail-hero{padding:15px;border-radius:19px}
+ .app-detail-identity{gap:12px}.app-detail-identity .ic{width:68px;height:68px;border-radius:18px}
+ .app-detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .app-detail-metrics>div{padding:11px 7px}
+ .app-download-panel{align-items:stretch;flex-direction:column;padding:14px;gap:10px}
+ .app-download-panel .get{width:100%;min-width:0}
+ .app-detail-section{padding:14px;border-radius:17px}
+ .app-info-grid{grid-template-columns:1fr 1fr;gap:7px}
+ .app-info-item{padding:10px 8px}.app-info-item strong{font-size:12px}
+ .review-heading h2{font-size:17px}
+}
+@media(max-width:370px){.app-info-grid{grid-template-columns:1fr}.category-card-arrow{display:none}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 13</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 14</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
@@ -1387,13 +1457,14 @@ async function loadScores() {
 let turn = 0;
 async function store(cat, text, sort = 'recommended') {
   const mine = ++turn; loadScores().catch(() => {});
-  const chips = `<section class="store-toolbar" aria-label="تصفية التطبيقات"><div class="store-toolbar-head"><div><small class="store-kicker">اكتشف واختر</small><strong>تصفّح المتجر</strong></div><label class="store-sort-label" for="store-sort">ترتيب حسب</label><select id="store-sort" class="store-sort"><option value="recommended" ${sort==='recommended'?'selected':''}>المقترح</option><option value="created_at" ${sort==='created_at'?'selected':''}>الأحدث</option><option value="download_count" ${sort==='download_count'?'selected':''}>الأكثر تحميلاً</option><option value="updated_at" ${sort==='updated_at'?'selected':''}>آخر تحديث</option></select></div><div class="chips" role="group" aria-label="التصنيفات"><a href="#" class="${cat ? '' : 'on'}" aria-current="${cat?'false':'true'}">الكل</a>${cats.map(c => `<a href="#cat/${c.id}" class="${c.id == cat ? 'on' : ''}" aria-current="${c.id == cat ? 'true' : 'false'}">${esc(c.icon || '')} ${esc(c.name)}</a>`).join('')}</div></section>`;
+  const chips = `<section class="store-toolbar" aria-label="تصفية التطبيقات"><div class="store-toolbar-head"><div><small class="store-kicker">اكتشف واختر</small><strong>${cat ? esc(cats.find(c => String(c.id) === String(cat))?.name || 'تطبيقات التصنيف') : text ? 'نتائج البحث' : 'تصفّح المتجر'}</strong></div><label class="store-sort-label" for="store-sort">ترتيب حسب</label><select id="store-sort" class="store-sort"><option value="recommended" ${sort==='recommended'?'selected':''}>المقترح</option><option value="created_at" ${sort==='created_at'?'selected':''}>الأحدث</option><option value="download_count" ${sort==='download_count'?'selected':''}>الأكثر تحميلاً</option><option value="updated_at" ${sort==='updated_at'?'selected':''}>آخر تحديث</option></select></div><div class="chips" role="group" aria-label="التصنيفات"><a href="#" class="${cat ? '' : 'on'}" aria-current="${cat?'false':'true'}">كل التطبيقات</a>${(cat || text ? cats : []).map(c => `<a href="#cat/${encodeURIComponent(c.id)}" class="${String(c.id) === String(cat) ? 'on' : ''}" aria-current="${String(c.id) === String(cat) ? 'true' : 'false'}">${esc(c.icon || '▣')} ${esc(c.name)}</a>`).join('')}</div></section>`;
+  const categoryCards = !cat && !text && cats.length ? `<section class="category-section"><div class="category-section-head"><div><small class="store-kicker">CATEGORIES</small><h2>تصفّح حسب التصنيف</h2><p>اختَر القسم المناسب واكتشف التطبيقات المتوفرة.</p></div><span class="category-total">${cats.length} تصنيف</span></div><div class="category-grid">${cats.map((c,i) => `<a class="category-card category-tone-${i % 4}" href="#cat/${encodeURIComponent(c.id)}"><span class="category-card-icon">${esc(c.icon || '▣')}</span><span class="category-card-copy"><strong>${esc(c.name)}</strong><small>استكشف التطبيقات</small></span><span class="category-card-arrow">←</span></a>`).join('')}</div></section>` : '';
   const groups = cat || text || sort !== 'recommended' ? [[text ? 'نتائج البحث' : (cat ? cats.find(c => c.id == cat)?.name : 'كل التطبيقات'), sort === 'recommended' ? 'created_at' : sort]]
     : [['مميزة', 'is_featured'], ['الأكثر تحميلاً', 'download_count'], ['أحدث التطبيقات', 'created_at'], ['محدثة مؤخراً', 'updated_at']];
   const lists = await Promise.all(groups.map(g => find(g[1], cat, text)));
   if (mine !== turn) return;
   const hero = cat || text ? '' : '<div class="banner"><div><h1>اكتشف عالم<br>التطبيقات</h1><p>تحميل سهل وسريع</p></div><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239fb4d8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22h%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235ad7ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230660e0%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%20%20%20%20%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2246%22%20fill%3D%22%2304102b%22%20stroke%3D%22%230A84FF%22%20stroke-width%3D%225%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M45%20158V55q0-14%2016-13%22%20fill%3D%22none%22%20stroke%3D%22url%28%23h%29%22%20stroke-width%3D%2226%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M150%2045v95%22%20stroke%3D%22url%28%23h%29%22%20stroke-width%3D%2228%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M50%2052q16-18%2032%202l52%2075q12%2018%2028%204%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%2228%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M45%2098C5%20120%2020%20150%2080%20128S205%2060%20168%2062%22%20fill%3D%22none%22%20stroke%3D%22%2319d3ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M84%20130v24M70%20144l14%2014%2014-14M62%20164v10h44v-10%22%20fill%3D%22none%22%20stroke%3D%22%2319d3ff%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3C/svg%3E" alt=""></div>';
-  view.innerHTML = (hero ? `<div class="store-home-intro"><div class="store-home-copy"><span class="store-kicker">IRAQ STORE · APP MARKET</span><h1>كل تطبيقاتك<br><em>بمكان واحد</em></h1><p>اكتشف تطبيقات وألعاب مختارة، وتصفّحها بسهولة.</p><a href="#cat/${cats[0]?.id || ''}" class="store-hero-link">ابدأ الاستكشاف <span>←</span></a></div><div class="store-hero-art"><div class="store-orbit orbit-one"></div><div class="store-orbit orbit-two"></div><div class="store-hero-icon">IS<span>↓</span></div><small>IRAQ STORE</small></div></div>` : '') + chips + (settings.home_notice ? `<p class="card">${esc(settings.home_notice)}</p>` : '');
+  view.innerHTML = (hero ? `<div class="store-home-intro"><div class="store-home-copy"><span class="store-kicker">IRAQ STORE · APP MARKET</span><h1>كل تطبيقاتك<br><em>بمكان واحد</em></h1><p>اكتشف تطبيقات وألعاب مختارة، وتصفّحها بسهولة.</p><a href="#cat/${cats[0]?.id || ''}" class="store-hero-link">ابدأ الاستكشاف <span>←</span></a></div><div class="store-hero-art"><div class="store-orbit orbit-one"></div><div class="store-orbit orbit-two"></div><div class="store-hero-icon">IS<span>↓</span></div><small>IRAQ STORE</small></div></div>` : '') + categoryCards + chips + (settings.home_notice ? `<p class="card">${esc(settings.home_notice)}</p>` : '');
   const sortControl = $('#store-sort'); if (sortControl) sortControl.onchange = () => store(cat, text, sortControl.value);
   groups.forEach(([title, column], i) => {
     if (column === 'is_featured' && !lists[i].length) return;
@@ -1407,23 +1478,55 @@ pages.cat = id => store(id);
 $('#find').oninput = e => { if (location.hash && !location.hash.startsWith('#cat')) history.replaceState(null, '', '#'); run(() => store(null, e.target.value.trim())); };
 pages.app = async id => {
   turn++;
-  const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
-  const list = (await api('review_list',{app_id:id})).rows;
-  const size = v ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—', date = d => new Date(d).toLocaleDateString('ar');
-  view.innerHTML = `<div class="top">${icon(a)}<div><h1>${esc(a.name)}</h1><p>${esc(a.developer_name)}</p></div></div>
-    <div class="facts"><span><b>${stars(a.id)}</b>${list.length} تقييم</span><span><b>${a.download_count}</b>تحميل</span><span><b dir="ltr">${size}</b>الحجم</span></div>
-    ${v ? '<div id="platform-actions" class="platform-actions"><button class="get" id="get">تحميل APK للأندرويد</button><p id="ios-note" class="card" hidden>هذا الإصدار APK ولا يعمل على iPhone. إذا كان للتطبيق إصدار ويب، افتح رابط الويب في Safari ثم اختر «مشاركة» ← «إضافة إلى الشاشة الرئيسية».</p></div>' : ''}
-    <div class="shots">${(a.screenshots || []).map(k => `<img loading="lazy" decoding="async" src="${API_BASE}/api?a=media&k=${encodeURIComponent(k)}" alt="صورة من التطبيق">`).join('')}</div>
-    <h2>عن التطبيق</h2><p class="text">${esc(a.description)}</p>
-    <p class="card">الإصدار ${esc(v?.version_name)}<br>يتطلب Android API ${v?.min_sdk ?? '—'} فأحدث<br>نُشر ${date(a.created_at)}<br>آخر تحديث ${date(a.updated_at)}</p>
-    <h2>التقييمات</h2>${list.filter(r => r.body).slice(0, 20).map(r => `<p class="card">${'★'.repeat(r.rating)}<br>${esc(r.body)}</p>`).join('') || '<p>لا توجد تعليقات بعد</p>'}`;
+  const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single());
+  const v = latest(a);
+  const list = (await api('review_list',{app_id:id})).rows || [];
+  const category = cats.find(c => String(c.id) === String(a.category_id));
+  const rated = list.filter(r => Number(r.rating) > 0);
+  const average = rated.length ? (rated.reduce((sum,r) => sum + Number(r.rating),0) / rated.length).toFixed(1) : 'جديد';
+  const size = v?.size_bytes ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—';
+  const date = d => d ? new Date(d).toLocaleDateString('ar-IQ',{year:'numeric',month:'long',day:'numeric'}) : '—';
+  const screenshots = (a.screenshots || []).map((k,i) => `<img loading="lazy" decoding="async" src="${esc(mediaUrl(k))}" alt="لقطة شاشة ${i+1} من ${esc(a.name)}">`).join('');
+  const reviews = list.filter(r => r.body && String(r.body).trim()).slice(0,20).map(r => `<article class="review-card"><div class="review-stars" aria-label="${Number(r.rating)||0} من 5">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}<span>${Number(r.rating)||0}/5</span></div><p>${esc(r.body)}</p></article>`).join('');
+  view.innerHTML = `
+    <a class="detail-back" href="#">← العودة إلى المتجر</a>
+    <section class="app-detail-hero">
+      <div class="app-detail-identity">${icon(a)}<div class="app-detail-title"><span class="store-kicker">IRAQ STORE · APP DETAILS</span><h1>${esc(a.name)}</h1><p>${esc(a.developer_name || 'المطوّر غير محدد')}</p><span class="app-category-label">${esc(category?.icon || '▣')} ${esc(category?.name || 'غير مصنّف')}</span></div></div>
+      <div class="app-detail-summary">${esc(a.summary || 'لا يوجد ملخص مختصر لهذا التطبيق بعد.')}</div>
+    </section>
+    <section class="app-detail-metrics" aria-label="إحصائيات التطبيق">
+      <div><strong>${average === 'جديد' ? 'جديد' : '★ ' + average}</strong><span>${rated.length} تقييم</span></div>
+      <div><strong>${Number(a.download_count || 0).toLocaleString('ar-IQ')}</strong><span>عملية تحميل</span></div>
+      <div><strong>${size}</strong><span>حجم الملف</span></div>
+      <div><strong>${esc(v?.version_name || '—')}</strong><span>آخر إصدار معتمد</span></div>
+    </section>
+    <section class="app-download-panel">
+      <div><strong>${v ? 'جاهز للتحميل' : 'لا يوجد إصدار متاح حالياً'}</strong><p>${v ? 'حمّل النسخة المعتمدة من المتجر.' : 'سيظهر زر التحميل بعد اعتماد إصدار من الإدارة.'}</p></div>
+      ${v ? '<button class="get" id="get">تنزيل التطبيق APK</button>' : ''}
+      <p id="ios-note" class="ios-note" hidden>ملف APK لا يعمل على iPhone. إذا كان للتطبيق إصدار ويب، افتحه في Safari ثم اختر «مشاركة» ← «إضافة إلى الشاشة الرئيسية».</p>
+    </section>
+    ${screenshots ? `<section class="app-detail-section"><h2>صور من داخل التطبيق</h2><div class="app-detail-shots">${screenshots}</div></section>` : ''}
+    <section class="app-detail-section"><h2>نبذة عن التطبيق</h2><p class="app-description">${esc(a.description || a.summary || 'لم يضف المطوّر وصفاً تفصيلياً لهذا التطبيق بعد.')}</p></section>
+    <section class="app-detail-section"><h2>معلومات تقنية</h2><div class="app-info-grid">
+      <div class="app-info-item"><small>اسم المطوّر</small><strong>${esc(a.developer_name || '—')}</strong></div>
+      <div class="app-info-item"><small>التصنيف</small><strong>${esc(category?.name || 'غير مصنّف')}</strong></div>
+      <div class="app-info-item"><small>اسم الحزمة</small><strong dir="ltr">${esc(a.package_name || 'غير متوفر')}</strong></div>
+      <div class="app-info-item"><small>رقم الإصدار</small><strong>${esc(v?.version_name || '—')}${v?.version_code ? ' · (' + esc(v.version_code) + ')' : ''}</strong></div>
+      <div class="app-info-item"><small>الحد الأدنى لأندرويد</small><strong>${v?.min_sdk != null ? 'Android API ' + esc(v.min_sdk) + '+' : '—'}</strong></div>
+      <div class="app-info-item"><small>حجم ملف APK</small><strong>${size}</strong></div>
+      <div class="app-info-item"><small>تاريخ الإضافة</small><strong>${date(a.created_at)}</strong></div>
+      <div class="app-info-item"><small>آخر تحديث</small><strong>${date(a.updated_at)}</strong></div>
+    </div></section>
+    <section class="app-detail-section"><div class="review-heading"><div><h2>آراء المستخدمين</h2><p>${rated.length ? 'متوسط التقييم ' + average + ' من 5' : 'كن أول من يشارك رأيه حول التطبيق.'}</p></div><span class="review-total">${rated.length} تقييم</span></div>
+      ${reviews || '<div class="review-empty">لا توجد تعليقات مكتوبة لهذا التطبيق حتى الآن.</div>'}
+    </section>`;
   if (v) {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (isIOS) { $('#get').hidden = true; $('#ios-note').hidden = false; }
-    else $('#get').onclick = () => run(async () => { location.href = (await api('download', { v: v.id })).url; });
+    else $('#get').onclick = () => run(async () => { const result = await api('download', { v: v.id }); if (!result?.url) throw new Error('لم يرجع رابط التحميل؛ حاول مرة ثانية.'); location.href = result.url; });
   }
   if (!me) return el('p', 'سجّل الدخول للتقييم أو الإبلاغ');
-  view.append(btn('قيّم التطبيق', async () => { const f = await ask('قيّم التطبيق', [['stars', 'من 1 إلى 5', 5], ['comment', 'تعليقك', '']]); if (f) { await api('rate', { app_id: id, ...f }); render(); } }), ' ',
+  view.append(btn('قيّم التطبيق', async () => { const f = await ask('قيّم التطبيق', [['stars', 'التقييم من 1 إلى 5', 5], ['comment', 'تعليقك', '']]); if (f) { await api('rate', { app_id: id, ...f }); render(); } }), ' ',
     btn('إبلاغ / طلب إزالة', async () => { const f = await ask('إبلاغ', [['email', 'بريدك للتواصل', ''], ['reason', 'السبب', ''], ['details', 'التفاصيل وإثبات الملكية', '']]); if (f) { await api('report', { app_id: id, ...f }); alert('وصل البلاغ'); } }));
 };
 
