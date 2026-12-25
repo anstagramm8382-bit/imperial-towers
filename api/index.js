@@ -80,9 +80,7 @@ module.exports=async function(req,res){
    const k=clean(b.key);if(!k.startsWith('apps/')||k.includes('..'))return send(res,400,{error:'مفتاح APK غير صالح'});
    const x=await apkInfo(k);const sha=crypto.createHash('sha256').update(x.bytes).digest('hex');
    let iconUrl=null;
-   if(typeof b.icon==='string'&&b.icon.startsWith('data:image/')){
-    const m=b.icon.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);if(m){const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[m[1]],ik=makeKey('images',ext);await s3.send(new PutObjectCommand({Bucket:process.env.R2_BUCKET,Key:ik,Body:Buffer.from(m[2],'base64'),ContentType:m[1]}));iconUrl=ik;}
-   }
+   if(typeof b.icon==='string'&&/^images\/[a-zA-Z0-9._-]+$/.test(b.icon))iconUrl=b.icon;
    const category=clean(b.category_id)||'apps';const {data:app,error}=await client.from('nexora_apps').insert({owner_id:p.id,name:(clean(b.name)||x.name||'تطبيق جديد').slice(0,80),developer:clean(b.developer)||p.display_name,developer_name:clean(b.developer)||p.display_name,description:clean(b.description).slice(0,3000),summary:clean(b.description).slice(0,180),category,category_id:category,package_name:x.package||null,version:x.version,icon_url:iconUrl,is_published:false,status:'pending',screenshots:Array.isArray(b.screenshots)?b.screenshots.slice(0,6):[]}).select('*').single();if(error)throw error;
    const {error:ve}=await client.from('nexora_app_versions').insert({app_id:app.id,version_name:x.version,version_code:x.code,size_bytes:x.bytes.length,min_sdk:x.minSdk,status:'pending',object_key:k,sha256:sha});if(ve)throw ve;
    await audit(p,'submit_app',app.id,{sha256:sha});return send(res,200,{name:app.name,version:x.version});
