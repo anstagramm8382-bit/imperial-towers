@@ -27,7 +27,7 @@ async function signed(key,upload=false){
   if(error)throw error;
   return data.signedUrl;
  }
- const {data,error}=await storage.createSignedUrl(key,180,{download:true});
+ const {data,error}=await storage.createSignedUrl(key,180);
  if(error)throw error;
  return data.signedUrl;
 }
