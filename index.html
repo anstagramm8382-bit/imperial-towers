@@ -1,0 +1,415 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>العراق ستور | IRAQ STORE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap"><style>
+:root{color-scheme:dark;--c:#0A84FF;--bg:#060b18;--s:#111a2e;--t:#fff;--m:#9fb0cf;--l:#22304f}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.6 'IBM Plex Sans Arabic',system-ui;padding-bottom:80px}
+a{color:var(--c);text-decoration:none}header{position:sticky;top:0;z-index:2;background:var(--s);border-bottom:1px solid var(--l);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header img{height:36px}#brand{font-size:18px;margin:0;flex:1}#find{flex:1 1 100%;border-radius:99px;background:var(--bg)}main,footer{max-width:1000px;margin:auto;padding:12px 16px}
+footer{color:var(--m);text-align:center;font-size:13px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--s);border-top:1px solid var(--l);padding-bottom:env(safe-area-inset-bottom);z-index:3}nav a{flex:1;text-align:center;padding:14px 4px;color:var(--t)}
+h2{font-size:18px;margin:24px 0 10px}h1{font-size:24px;margin:0}
+.chips,.hero,.shots{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.chips a{white-space:nowrap;padding:6px 16px;border-radius:99px;border:1px solid var(--l);background:var(--s);color:var(--t)}.chips a.on{background:var(--c);border-color:var(--c);color:#fff}
+.apps,.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.tile,.card{background:var(--s);border-radius:16px;padding:12px;border:1px solid var(--l);color:var(--t);overflow-wrap:anywhere}.card{margin-bottom:8px}
+.tile{display:flex;gap:12px;min-width:0}.tile>span{display:grid;min-width:0}.tile em{font-style:normal;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile small{color:var(--m)}
+.hero .tile{flex:0 0 82%;max-width:380px;background:linear-gradient(135deg,#0A84FF,#0660c4);color:#fff;border:0;padding:20px}.hero em,.hero small{color:#e3f1ff!important}
+.ic{width:64px;height:64px;flex:none;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#0A84FF,#5AD7FF);color:#fff;font-size:28px;font-weight:700;object-fit:cover}
+.card img{width:64px;height:64px;border-radius:14px}
+.top{display:flex;gap:16px;align-items:center}.top .ic{width:96px;height:96px;border-radius:24px}.top p{margin:0;color:var(--c)}
+.facts{display:flex;text-align:center;margin:18px 0}.facts span{flex:1;display:grid;color:var(--m);border-inline-start:1px solid var(--l)}.facts span:first-child{border:0}.facts b{color:var(--t);font-size:18px}
+.get{display:block;text-align:center;background:var(--c);color:#fff;padding:14px;border-radius:99px;font-weight:700}.shots img{height:320px;border-radius:14px}.text{white-space:pre-wrap}
+input,select,textarea,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--l);background:var(--s);color:var(--t);margin:3px 0;max-width:100%}textarea{width:100%}
+button{background:var(--c);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}form,label{display:grid;gap:6px}progress{width:100%}
+dialog{background:var(--s);color:var(--t);border:1px solid var(--l);border-radius:18px;width:min(420px,90vw)}dialog::backdrop{background:#000a}:focus-visible{outline:2px solid var(--c)}
+main,footer{width:100%;max-width:1100px}img{max-width:100%}
+.apps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.apps .tile{flex-direction:column;align-items:center;text-align:center}.apps .tile>span{width:100%}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px;margin-bottom:14px;border-radius:20px;border:1px solid #1e4a99;background:linear-gradient(120deg,#06102a,#0a3f9e)}.banner img{width:clamp(80px,28vw,170px)}
+.login{max-width:360px;margin:6vh auto;text-align:center}.login img{width:110px;margin:auto}
+.out nav a[href="#admin"]{display:none}
+@media(min-width:800px){nav{max-width:600px;margin:0 auto 12px;border:1px solid var(--l);border-radius:99px}#find{flex:1 1 300px}}
+@media(max-width:360px){body{font-size:14px}.shots img{height:240px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav>
+<a href="#">⌂<br>الرئيسية</a><a href="#account">👤<br>حسابي</a><a href="#dev">⬆<br>المطور</a><a href="#admin">⚙<br>الإدارة</a></nav>
+<main id="view">جار التحميل…</main>
+<footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
+<script>
+const STORE_NAME = 'العراق ستور | IRAQ STORE';
+// GitHub Pages hosts the storefront; Vercel hosts the API.
+const API_BASE = 'https://imperial-towers-taupe.vercel.app';
+let sb, me, cats, settings = {};
+const $ = s => document.querySelector(s), view = $('#view');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
+async function api(a, body) {
+  const s = (await sb.auth.getSession()).data.session;
+  const r = await fetch(API_BASE + '/api?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (s?.access_token || '') }, body: JSON.stringify(body || {}) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+}
+const run = async f => { try { await f(); } catch (e) { alert(navigator.onLine ? e.message : 'لا يوجد اتصال بالإنترنت'); } };
+const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => run(async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }); return b; };
+const APPS = '*, nexora_app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
+const latest = a => (a.nexora_app_versions || []).filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
+const mediaUrl = k => /^https?:\/\//i.test(String(k || '')) ? k : `${API_BASE}/api?a=media&k=${encodeURIComponent(k || '')}`;
+const head = a => `${a.icon_url ? `<img src="${esc(mediaUrl(a.icon_url))}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
+function cards(list, parent) {
+  const g = document.createElement('div'); g.className = 'grid';
+  for (const a of list) {
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = `${head(a)}<p>${esc(a.summary)}</p><small>${esc(latest(a)?.version_name)} · ⬇ ${a.download_count}</small><br><a href="#app/${a.id}">التفاصيل</a>`;
+    g.append(d);
+  }
+  parent.append(g); if (!list.length) g.textContent = 'لا توجد تطبيقات بعد';
+}
+const pages = {
+  async home() {
+    view.innerHTML = `<input id="s" placeholder="ابحث عن تطبيق"><select id="c"><option value="">كل التصنيفات</option>${cats.map(c => `<option value="${c.id}">${esc(c.icon || '')} ${esc(c.name)}</option>`).join('')}</select><select id="o"><option value="created_at">الأحدث</option><option value="download_count">الأكثر تحميلاً</option><option value="updated_at">المحدثة</option><option value="is_featured">المميزة</option></select><div id="r"></div>`;
+    let n = 0;
+    const load = () => run(async () => {
+      const mine = ++n;
+      let r = sb.from('nexora_apps').select(APPS).eq('is_published', true).order($('#o').value, { ascending: false }).limit(60);
+      if ($('#c').value) r = r.eq('category_id', $('#c').value);
+      if ($('#s').value) r = r.ilike('name', `%${$('#s').value}%`);
+      const list = await q(r); if (mine !== n || !$('#r')) return;
+      $('#r').innerHTML = ''; cards(list, $('#r'));
+    });
+    $('#s').oninput = $('#c').onchange = $('#o').onchange = load; load();
+  },
+  async app(id) {
+    const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
+    view.innerHTML = `<div class="card">${head(a)}<p>${esc(a.developer_name)}</p><p style="white-space:pre-wrap">${esc(a.description)}</p>${v ? `<p>الإصدار ${esc(v.version_name)} · ${(v.size_bytes / 1048576).toFixed(1)} MB · Android API ${v.min_sdk ?? '—'}+<br>التحميلات ${a.download_count} · النشر ${new Date(a.created_at).toLocaleDateString('ar')} · التحديث ${new Date(a.updated_at).toLocaleDateString('ar')}</p><a href="${API_BASE}/api?a=download&v=${v.id}"><button>تحميل APK</button></a>` : ''}</div>`;
+  },
+  async account() {
+    if (!me) return login();
+    view.innerHTML = `<div class="card"><h2>حسابي</h2><p>${esc(me.display_name)} — ${esc(me.role)}</p></div>`;
+    if (['super_admin', 'admin', 'moderator'].includes(me.role)) view.append(btn('فتح لوحة الإدارة', () => { location.hash = 'admin'; }));
+    view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); me = null; document.body.classList.add('out'); render(); }));
+  },
+  async dev() {
+    if (!me) return location.hash = 'account';
+    if (!['developer', 'super_admin'].includes(me.role)) {
+      view.innerHTML = '<p>بالتفعيل تقر بأنك تملك حقوق ما ترفعه وتأذن للمتجر بتوزيعه.</p>';
+      return view.append(btn('تفعيل حساب المطور', async () => { await api('become_developer'); location.reload(); }));
+    }
+    view.innerHTML = `<form><label>ملف APK <input id="f" type="file" accept=".apk"></label><label>أيقونة (اختياري) <input id="i" type="file" accept="image/png,image/jpeg,image/webp"></label><input id="n" placeholder="الاسم (يُستخرج تلقائياً إن تُرك فارغاً)"><input id="dn" placeholder="اسم المطور"><label>صور التطبيق (حتى 6، للتطبيق الجديد) <input id="sh" type="file" multiple accept="image/png,image/jpeg,image/webp"></label><select id="c">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><textarea id="d" placeholder="الوصف"></textarea><progress id="g" max="1" value="0"></progress><div id="pv" class="card">اختر ملف APK لعرض بياناته قبل الإرسال</div></form>`;
+    let uploaded = null, pick = 0;
+    $('#f').onchange = () => run(async () => {
+      const f = $('#f').files[0], mine = ++pick, box = $('#pv'); uploaded = null; if (!f) return;
+      box.textContent = 'جار الرفع وقراءة البيانات…';
+      try {
+      const { key, url } = await api('upload_url', { size: f.size });
+      await new Promise((ok, no) => {
+        const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('content-type', 'application/vnd.android.package-archive');
+        x.upload.onprogress = e => $('#g').value = e.loaded / e.total;
+        x.onload = () => x.status < 300 ? ok() : no(new Error('فشل الرفع')); x.onerror = () => no(new Error('انقطع الرفع')); x.send(f);
+      });
+        const x = await api('inspect', { key });
+        if (mine !== pick) return;
+        uploaded = key;
+        if (!$('#n').value) $('#n').value = x.name || '';
+        box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p>${x.signed ? '' : '<p>تنبيه: التحقق الآلي من توقيع APK غير مفعّل بعد؛ سيخضع الملف لمراجعة الإدارة.</p>'}`;
+      } catch (e) { box.textContent = 'تعذرت قراءة الملف، اختره مجدداً'; $('#f').value = ''; throw e; }
+    });
+    view.append(btn('إرسال للمراجعة', async () => {
+      const i = $('#i').files[0];
+      const icon = i ? await uploadImage(i) : null;
+      const screenshots = []; for (const s of [...$('#sh').files].slice(0, 6)) screenshots.push(await uploadImage(s));
+      if (!uploaded) throw new Error('انتظر اكتمال قراءة الملف');
+      const key = uploaded;
+      uploaded = null; $('#f').value = '';
+      const r = await api('submit', { key, icon, screenshots, developer: $('#dn').value, name: $('#n').value, category_id: $('#c').value, description: $('#d').value });
+      alert(`أُرسل للمراجعة: ${r.name} ${r.version}`); render();
+    }));
+    for (const a of await q(sb.from('nexora_apps').select(APPS).eq('owner_id', me.id))) {
+      const d = document.createElement('div'); d.className = 'card';
+      d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${(a.nexora_app_versions || []).map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
+      d.append(btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
+        btn('إيقاف التطبيق', async () => { if (confirm('إيقاف التطبيق وإخفاؤه من المتجر؟')) { await api('delete_app', { id: a.id }); render(); } }));
+      view.append(d);
+    }
+  },
+  async admin() {
+    if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return view.textContent = 'غير مصرح';
+    const count = async (t, f) => { let r = sb.from(t).select('id', { count: 'exact', head: true }); if (f) r = f(r); const x = await r; return x.count ?? '—'; };
+    view.innerHTML = `<p>التطبيقات ${await count('nexora_apps')} · المنشورة ${await count('nexora_apps', r => r.eq('is_published', true))} · المعلقة ${await count('nexora_app_versions', r => r.eq('status', 'pending'))} · المستخدمون ${await count('nexora_profiles')}</p>`;
+    const section = (title) => { const h = document.createElement('h3'); h.textContent = title; view.append(h); };
+    const row = (text, ...buttons) => { const d = document.createElement('div'); d.className = 'card'; d.textContent = text; d.append(document.createElement('br'), ...buttons); view.append(d); };
+    const act = (label, a, body) => btn(label, async () => { await api(a, body); render(); });
+    section('بانتظار المراجعة');
+    for (const v of await q(sb.from('nexora_app_versions').select('id,version_name,sha256, nexora_apps(name,package_name,developer_name,description)').eq('status', 'pending')))
+      row(`${v.nexora_apps.name} ${v.version_name}\n${v.nexora_apps.package_name} — ${v.nexora_apps.developer_name}\n${v.nexora_apps.description}\nSHA-256: ${v.sha256}`,
+        btn('تنزيل للفحص', async () => location.href = (await api('review_file', { id: v.id })).url),
+        act('قبول', 'review', { id: v.id, approve: true }), btn('رفض', async () => { const f = await ask('رفض التطبيق', [['note', 'سبب الرفض', '']]); if (f) { await api('review', { id: v.id, approve: false, ...f }); render(); } }));
+    section('التطبيقات');
+    for (const a of await q(sb.from('nexora_apps').select('*').limit(100)))
+      row(a.name, act(a.is_published ? 'إيقاف النشر' : 'إعادة النشر', 'flags', { id: a.id, is_published: !a.is_published }),
+        act(a.is_featured ? 'إلغاء التمييز' : 'تمييز', 'flags', { id: a.id, is_featured: !a.is_featured }), act('إيقاف التطبيق', 'delete_app', { id: a.id }));
+    section('المستخدمون');
+    for (const u of await q(sb.from('nexora_profiles').select('*').limit(100)))
+      row(`${u.display_name} — ${u.role} — ${u.status}`, act(u.status === 'active' ? 'حظر' : 'فك الحظر', 'user_status', { id: u.id, status: u.status === 'active' ? 'banned' : 'active' }));
+    section('الإعدادات');
+    for (const s of await q(sb.from('nexora_settings').select('*')))
+      row(`${s.key}: ${s.value}`, btn('تغيير', async () => {
+        const f = await ask('تغيير الإعداد', [['v', s.key, s.value]]); if (!f) return; const t = f.v;
+        const value = typeof s.value === 'number' ? Number(t) : typeof s.value === 'boolean' ? t === 'true' : t;
+        await api('save_setting', { key: s.key, value }); location.reload();
+      }));
+    section('سجل الإدارة');
+    for (const l of await q(sb.from('nexora_audit_log').select('*').order('at', { ascending: false }).limit(30)))
+      row(`${l.at} — ${l.actor_name} — ${l.action} — ${l.target} — ${JSON.stringify(l.changes)}`);
+  },
+  async rights() {
+    view.innerHTML = `<h3>حقوق الملكية الفكرية</h3><p>المنصة وتصميمها وكودها المخصص ملك Ali Khalid Al-Mamouri، مع بقاء المكتبات الخارجية وفق تراخيصها. يحتفظ كل مطور بملكية تطبيقه، ويمنح المنصة إذن استضافته وعرضه وتوزيعه. يُمنع رفع المحتوى المقرصن أو المخالف.</p><h3>الخصوصية</h3><p>نحفظ بيانات الحساب، وبصمة مشفرة لعنوان IP لمنع تكرار عدّ التحميلات.</p>`;
+  }
+};
+function render() {
+  const [page, id] = location.hash.slice(1).split('/');
+  if (settings.maintenance && page !== 'account' && !['super_admin','admin','moderator'].includes(me?.role)) return view.textContent = 'المتجر في وضع الصيانة، نعود قريباً.';
+  run(async () => { view.textContent = 'جار التحميل…'; await (Object.hasOwn(pages, page) ? pages[page] : pages.home)(id); });
+}
+
+function ask(title, fields) {
+  return new Promise(done => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${fields.map(([k, label, v]) => `<label>${esc(label)}<textarea name="${k}" rows="${String(v ?? '').length > 60 ? 6 : 1}">${esc(v)}</textarea></label>`).join('')}<button value="ok">حفظ</button><button value="">إلغاء</button></form>`;
+    d.onclose = () => { done(d.returnValue ? Object.fromEntries(new FormData(d.querySelector('form'))) : null); d.remove(); };
+    document.body.append(d); d.showModal();
+  });
+}
+// sign in with email + one-time code
+function login(email = '', mode = 'login') {
+  view.innerHTML = `<form class="login"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239fb4d8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22h%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235ad7ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230660e0%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%20%20%20%20%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2246%22%20fill%3D%22%2304102b%22%20stroke%3D%22%230A84FF%22%20stroke-width%3D%225%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M45%20158V55q0-14%2016-13%22%20fill%3D%22none%22%20stroke%3D%22url%28%23h%29%22%20stroke-width%3D%2226%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M150%2045v95%22%20stroke%3D%22url%28%23h%29%22%20stroke-width%3D%2228%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M50%2052q16-18%2032%202l52%2075q12%2018%2028%204%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%2228%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M45%2098C5%20120%2020%20150%2080%20128S205%2060%20168%2062%22%20fill%3D%22none%22%20stroke%3D%22%2319d3ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M84%20130v24M70%20144l14%2014%2014-14M62%20164v10h44v-10%22%20fill%3D%22none%22%20stroke%3D%22%2319d3ff%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3C/svg%3E" alt=""><h1>${esc(settings.store_name || STORE_NAME)}</h1>${email
+    ? `<p>أدخل رمز التحقق المرسل إلى <bdi>${esc(email)}</bdi></p><input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" placeholder="رمز التحقق" required><button>تأكيد الرمز</button><a href="#" id="back">تغيير البريد أو إعادة الإرسال</a>`
+    : `<p>${mode === 'signup' ? 'إنشاء حساب جديد' : 'تسجيل الدخول إلى حسابك'}</p>${mode === 'signup' ? '<input id="n" autocomplete="name" placeholder="الاسم الظاهر" required>' : ''}<input id="e" type="email" autocomplete="email" placeholder="البريد الإلكتروني" required><button>أرسل رمز التحقق</button><a href="#" id="switch">${mode === 'signup' ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ إنشاء حساب جديد'}</a><a href="#" id="skip">تصفح المتجر بدون حساب</a>`}</form>`;
+  const form = view.querySelector('form');
+  if (email) $('#back').onclick = e => { e.preventDefault(); login('', mode); };
+  if (!email) $('#skip').onclick = e => { e.preventDefault(); history.replaceState(null, '', '#'); render(); };
+  if (!email) $('#switch').onclick = e => { e.preventDefault(); login('', mode === 'signup' ? 'login' : 'signup'); };
+  form.onsubmit = e => {
+    e.preventDefault();
+    const button = form.querySelector('button'); button.disabled = true;
+    run(async () => {
+      try {
+        if (email) { await q(sb.auth.verifyOtp({ email, token: $('#code').value.trim(), type: 'email' })); await start(); }
+        else { const to = $('#e').value.trim(); await q(sb.auth.signInWithOtp({ email: to, options: { shouldCreateUser: mode === 'signup', data: { display_name: $('#n')?.value.trim() || '' } } })); login(to, mode); }
+      } finally { button.disabled = false; }
+    });
+  };
+}
+async function start() {
+  const configResponse = await fetch(API_BASE + '/api?a=config');
+  if (!configResponse.ok) throw new Error('تعذر الاتصال بإعدادات المتجر');
+  const c = await configResponse.json();
+  if (!c.url || !c.key) throw new Error('إعدادات Supabase غير مكتملة على الاستضافة');
+  sb = supabase.createClient(c.url, c.key);
+  let settingRows = [];
+  try { settingRows = await q(sb.from('nexora_settings').select('*')); }
+  catch (e) {
+    if (!/nexora_settings|schema cache|does not exist|could not find the table/i.test(e.message)) throw e;
+  }
+  settings = Object.fromEntries(settingRows.map(r => [r.key, r.value]));
+  settings.store_name ||= STORE_NAME;
+  settings.primary_color ||= '#0A84FF';
+  const brand = settings.store_name || STORE_NAME;
+  document.title = $('#brand').textContent = $('.name').textContent = brand;
+  document.documentElement.style.setProperty('--c', settings.primary_color);
+  const session = (await sb.auth.getSession()).data.session;
+  document.body.classList.toggle('out', !session);
+  me = null;
+  if (session) {
+    await api('bootstrap', {});
+    const user = session.user;
+    if (user) me = await q(sb.from('nexora_profiles').select('*').eq('id', user.id).single());
+  }
+  cats = await q(sb.from('nexora_categories').select('*').order('sort_order'));
+  const nav = document.querySelector('a[href="#admin"]');
+  nav.hidden = !['super_admin', 'admin', 'moderator'].includes(me?.role);
+  onhashchange = render;
+  if (['', '#', '#account'].includes(location.hash) && !me) login();
+  else render();
+}
+run(start);
+
+const el = (tag, text, parent = view) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
+async function uploadImage(file) {
+  const { key, url } = await api('image_url', { type: file.type, size: file.size });
+  const r = await fetch(url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
+  if (!r.ok) throw new Error('فشل رفع الصورة');
+  return key;
+}
+function picker(label, multiple, done) {
+  el('h4', label);
+  const i = el('input', ''); i.type = 'file'; i.multiple = multiple; i.accept = 'image/png,image/jpeg,image/webp';
+  i.onchange = () => run(async () => { const keys = []; for (const f of [...i.files].slice(0, 6)) keys.push(await uploadImage(f)); await done(keys); alert('تم'); render(); });
+}
+function extend(name, more) { const base = pages[name]; pages[name] = async id => { await base(id); await more(id); }; }
+
+
+extend('dev', async () => {
+  if (!me || !['developer', 'super_admin'].includes(me.role)) return;
+  for (const a of await q(sb.from('nexora_apps').select('id,name').eq('owner_id', me.id)))
+    picker(`صور ${a.name} (حتى 6، تستبدل السابقة وتُعاد للمراجعة)`, true, keys => api('screenshots', { id: a.id, keys }));
+});
+
+extend('admin', async () => {
+  if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return;
+  const has = p => me.role === 'super_admin' || (me.role === 'admin' && (me.permissions || []).includes(p)) || (me.role === 'moderator' && ['apps', 'reports'].includes(p));
+  if (has('reports')) {
+    el('h3', 'البلاغات');
+    for (const r of await q(sb.from('nexora_reports').select('*, nexora_apps(name)').order('id', { ascending: false }).limit(50))) {
+      el('p', `${r.nexora_apps?.name ?? 'محذوف'} — ${r.reason} — ${r.details} — ${r.reporter_email} — القرار: ${r.decision ?? 'معلق'}`);
+      if (!r.decision) view.append(btn('إيقاف التطبيق', async () => { await api('decide', { id: r.id, unpublish: true }); render(); }), ' ',
+        btn('رفض البلاغ', async () => { await api('decide', { id: r.id }); render(); }));
+    }
+  }
+  if (has('categories')) {
+    el('h3', 'التصنيفات');
+    const save = async c => {
+      const f = await ask('التصنيف', [['name', 'الاسم', c.name], ['sort_order', 'الترتيب', c.sort_order ?? 0], ['icon', 'أيقونة (رمز تعبيري)', c.icon]]);
+      if (!f?.name) return;
+      await api('category', { id: c.id, ...f }); location.reload();
+    };
+    for (const c of cats) { el('p', c.name); view.append(btn('تعديل', () => save(c)), ' ', btn('إخفاء', async () => { if (confirm('إخفاء التصنيف؟')) { await api('category', { id: c.id, remove: true }); location.reload(); } })); }
+    el('p', '');
+    view.append(btn('إضافة تصنيف', () => save({})));
+  }
+  if (has('apps')) {
+    el('h3', 'التحميلات: آخر سنة');
+    const { rows } = await api('stats');
+    const mode = el('select', ''), chart = el('div', '');
+    for (const [v, t] of [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري']]) el('option', t, mode).value = v;
+    const period = d => { if (mode.value === 'month') return d.slice(0, 7); if (mode.value === 'day') return d; const x = new Date(d); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x.toISOString().slice(0, 10); };
+    (mode.onchange = () => {
+      chart.textContent = '';
+      const sum = {}; for (const r of rows) sum[period(r.day)] = (sum[period(r.day)] || 0) + Number(r.total);
+      const max = Math.max(1, ...Object.values(sum));
+      for (const [d, n] of Object.entries(sum)) { el('small', `${d}: ${n}`, chart); const m = el('meter', '', chart); m.max = max; m.value = n; m.style.width = '100%'; }
+    })();
+    view.append(btn('تصدير CSV', async () => {
+      const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+      const x = document.createElement('a'); x.download = 'downloads.csv';
+      x.href = URL.createObjectURL(new Blob(['\ufeffday,app,downloads\n' + rows.map(r => [r.day, r.app, r.total].map(cell).join(',')).join('\n')])); x.click();
+    }));
+  }
+  if (has('storage')) {
+    el('h3', 'التخزين');
+    view.append(btn('فحص التخزين', async () => {
+      const s = await api('storage');
+      el('p', `${s.count} ملف — ${(s.bytes / 1048576).toFixed(1)} MB — غير مرتبطة: ${s.orphans}`);
+      el("p", "تنظيف الملفات غير المرتبطة متوقف مؤقتاً لحماية ملفات التخزين.");
+    }));
+  }
+  if (has('settings')) picker('تغيير الشعار', false, async ([key]) => { await api('logo', { key }); location.reload(); });
+  if (me.role === 'super_admin') {
+    el('h3', 'الصلاحيات');
+    for (const u of await q(sb.from('nexora_profiles').select('*').neq('id', me.id).limit(100)))
+      view.append(btn(`${u.display_name} (${u.role})`, async () => {
+        const f = await ask('الصلاحيات', [['role', 'user / developer / moderator / admin', u.role], ['p', 'للمدير: apps,users,reports,categories,settings,storage,audit', (u.permissions || []).join(',')]]); if (!f) return;
+        const role = f.role.trim(), permissions = f.p.split(',').map(x => x.trim());
+        await api('set_role', { id: u.id, role, permissions }); render();
+      }), ' ');
+  }
+});
+
+extend('rights', async () => {
+  el('h3', 'شروط الاستخدام وسياسة الرفع');
+  for (const t of ['ترفع فقط ما تملك حقوقه أو لديك إذن بتوزيعه.', 'يُمنع البرنامج الخبيث والمقرصن والمنتحل والمحتوى غير القانوني.', 'للإدارة رفض أي تطبيق أو إيقافه، ومراجعتها لا تضمن خلوه من المخاطر.', 'لطلب إزالة محتوى استخدم زر الإبلاغ في صفحة التطبيق وأرفق ما يثبت ملكيتك.', 'يمكنك إيقاف تطبيقاتك، ولطلب حذف حسابك تواصل مع الإدارة.']) el('p', '• ' + t);
+});
+
+
+extend('dev', async () => {
+  if (!me) return;
+  el('h3', 'سجل العمليات');
+  for (const l of await q(sb.from('nexora_audit_log').select('action,at').eq('actor_id', me.id).order('at', { ascending: false }).limit(20)))
+    el('p', `${new Date(l.at).toLocaleString('ar')} — ${l.action}`);
+});
+
+extend('rights', async () => { if (settings.terms) el('p', settings.terms).style.whiteSpace = 'pre-wrap'; });
+
+// User deletion stays disabled until storage ownership cleanup is implemented.
+
+extend('dev', async () => {
+  if (!me) return;
+  const list = await q(sb.from('nexora_notifications').select('message,at').order('at', { ascending: false }).limit(10));
+  if (list.length) el('h3', 'الإشعارات');
+  for (const n of list) el('p', `${new Date(n.at).toLocaleDateString('ar')} — ${n.message}`);
+});
+
+extend('admin', async () => {
+  if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return;
+  const week = new Date(Date.now() - 7 * 864e5).toISOString();
+  const count = async (t, f = r => r) => (await f(sb.from(t).select('*', { count: 'exact', head: true }))).count ?? '—';
+  // app_versions has column-level grants, so it is counted by id
+  const rejected = (await sb.from('nexora_app_versions').select('id', { count: 'exact', head: true }).eq('status', 'rejected')).count ?? '—';
+  const apps = await q(sb.from('nexora_apps').select('download_count').limit(1000));
+  const rows = [
+    ['المطورون', await count('nexora_profiles', r => r.eq('role', 'developer'))],
+    ['مستخدمون جدد (7 أيام)', await count('nexora_profiles', r => r.gte('created_at', week))],
+    ['تطبيقات جديدة (7 أيام)', await count('nexora_apps', r => r.gte('created_at', week))],
+    ['إصدارات مرفوضة', rejected],
+    ['البلاغات', await count('nexora_reports')],
+    ['التقييمات', (await sb.from('nexora_reviews').select('app_id', { count: 'exact', head: true })).count ?? '—'],
+    ['التحميلات', apps.reduce((n, a) => n + a.download_count, 0)]
+  ];
+  const box = el('div', ''); box.className = 'grid';
+  for (const [label, n] of rows) el('div', `${label}: ${n}`, box).className = 'card';
+  const search = el('input', ''); search.placeholder = 'بحث في التطبيقات والمستخدمين';
+  search.oninput = () => { for (const c of view.querySelectorAll(':scope > .card')) c.hidden = !c.textContent.includes(search.value); };
+  view.prepend(box, search);
+});
+
+// IRAQ STORE © Ali Khalid Al-Mamouri — storefront
+let scores = {};
+const icon = a => a.icon_url ? `<img class="ic" src="${esc(mediaUrl(a.icon_url))}" alt="">` : `<span class="ic">${esc(a.name[0])}</span>`;
+const stars = id => scores[id] ? `★ ${(scores[id].sum / scores[id].n).toFixed(1)}` : 'جديد';
+const tile = a => `<a class="tile" href="#app/${a.id}">${icon(a)}<span><b>${esc(a.name)}</b><em>${esc(a.summary)}</em><small>${stars(a.id)} · الإصدار ${esc(latest(a)?.version_name)} · ${a.download_count} تحميل</small></span></a>`;
+function cards(list, parent) { parent.insertAdjacentHTML('beforeend', list.length ? `<div class="apps">${list.map(tile).join('')}</div>` : '<p>لا توجد تطبيقات هنا بعد</p>'); }
+const find = (column = 'created_at', cat, text) => {
+  let r = sb.from('nexora_apps').select(APPS).eq('is_published', true).order(column, { ascending: false }).limit(cat || text ? 60 : 6);
+  if (column === 'is_featured') r = r.eq(column, true);
+  if (cat) r = r.eq('category_id', cat);
+  if (text) r = r.ilike('name', `%${text}%`);
+  return q(r);
+};
+async function loadScores() {
+  scores = {};
+  for (const r of await q(sb.from('nexora_reviews').select('app_id,rating').limit(1000))) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.rating; s.n++; }
+}
+let turn = 0;
+async function store(cat, text) {
+  const mine = ++turn; await loadScores();
+  const chips = `<div class="chips"><a href="#" class="${cat ? '' : 'on'}">الكل</a>${cats.map(c => `<a href="#cat/${c.id}" class="${c.id == cat ? 'on' : ''}">${esc(c.icon || '')} ${esc(c.name)}</a>`).join('')}</div>`;
+  const groups = cat || text ? [[text ? 'نتائج البحث' : cats.find(c => c.id == cat)?.name, 'download_count']]
+    : [['مميزة', 'is_featured'], ['الأكثر تحميلاً', 'download_count'], ['أحدث التطبيقات', 'created_at'], ['محدثة مؤخراً', 'updated_at']];
+  const lists = await Promise.all(groups.map(g => find(g[1], cat, text)));
+  if (mine !== turn) return;
+  const hero = cat || text ? '' : '<div class="banner"><div><h1>اكتشف عالم<br>التطبيقات</h1><p>تحميل سهل وسريع</p></div><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239fb4d8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22h%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235ad7ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230660e0%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%20%20%20%20%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2246%22%20fill%3D%22%2304102b%22%20stroke%3D%22%230A84FF%22%20stroke-width%3D%225%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M45%20158V55q0-14%2016-13%22%20fill%3D%22none%22%20stroke%3D%22url%28%23h%29%22%20stroke-width%3D%2226%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M150%2045v95%22%20stroke%3D%22url%28%23h%29%22%20stroke-width%3D%2228%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M50%2052q16-18%2032%202l52%2075q12%2018%2028%204%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%2228%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M45%2098C5%20120%2020%20150%2080%20128S205%2060%20168%2062%22%20fill%3D%22none%22%20stroke%3D%22%2319d3ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M84%20130v24M70%20144l14%2014%2014-14M62%20164v10h44v-10%22%20fill%3D%22none%22%20stroke%3D%22%2319d3ff%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3C/svg%3E" alt=""></div>';
+  view.innerHTML = hero + chips + (settings.home_notice ? `<p class="card">${esc(settings.home_notice)}</p>` : '');
+  groups.forEach(([title, column], i) => {
+    if (column === 'is_featured' && !lists[i].length) return;
+    el('h2', title);
+    if (column === 'is_featured') view.insertAdjacentHTML('beforeend', `<div class="hero">${lists[i].map(tile).join('')}</div>`);
+    else cards(lists[i], view);
+  });
+}
+pages.home = () => store();
+pages.cat = id => store(id);
+$('#find').oninput = e => { if (location.hash && !location.hash.startsWith('#cat')) history.replaceState(null, '', '#'); run(() => store(null, e.target.value.trim())); };
+pages.app = async id => {
+  turn++; await loadScores();
+  const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
+  const list = await q(sb.from('nexora_reviews').select('rating,body').eq('app_id', id).limit(1000));
+  const size = v ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—', date = d => new Date(d).toLocaleDateString('ar');
+  view.innerHTML = `<div class="top">${icon(a)}<div><h1>${esc(a.name)}</h1><p>${esc(a.developer_name)}</p></div></div>
+    <div class="facts"><span><b>${stars(a.id)}</b>${list.length} تقييم</span><span><b>${a.download_count}</b>تحميل</span><span><b dir="ltr">${size}</b>الحجم</span></div>
+    ${v ? '<button class="get" id="get">تحميل APK</button>' : ''}
+    <div class="shots">${(a.screenshots || []).map(k => `<img src="${API_BASE}/api?a=media&k=${encodeURIComponent(k)}" alt="صورة من التطبيق">`).join('')}</div>
+    <h2>عن التطبيق</h2><p class="text">${esc(a.description)}</p>
+    <p class="card">الإصدار ${esc(v?.version_name)}<br>يتطلب Android API ${v?.min_sdk ?? '—'} فأحدث<br>نُشر ${date(a.created_at)}<br>آخر تحديث ${date(a.updated_at)}</p>
+    <h2>التقييمات</h2>${list.filter(r => r.body).slice(0, 20).map(r => `<p class="card">${'★'.repeat(r.rating)}<br>${esc(r.body)}</p>`).join('') || '<p>لا توجد تعليقات بعد</p>'}`;
+  if (v) $('#get').onclick = () => run(async () => { location.href = (await api('download', { v: v.id })).url; });
+  if (!me) return el('p', 'سجّل الدخول للتقييم أو الإبلاغ');
+  view.append(btn('قيّم التطبيق', async () => { const f = await ask('قيّم التطبيق', [['stars', 'من 1 إلى 5', 5], ['comment', 'تعليقك', '']]); if (f) { await api('rate', { app_id: id, ...f }); render(); } }), ' ',
+    btn('إبلاغ / طلب إزالة', async () => { const f = await ask('إبلاغ', [['email', 'بريدك للتواصل', ''], ['reason', 'السبب', ''], ['details', 'التفاصيل وإثبات الملكية', '']]); if (f) { await api('report', { app_id: id, ...f }); alert('وصل البلاغ'); } }));
+};
+
+</script></html>
