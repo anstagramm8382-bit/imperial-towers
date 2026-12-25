@@ -28,9 +28,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Prepare static website only
         run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
           mkdir -p _site/icons
           cp index.html manifest.webmanifest sw.js _site/
           cp icons/* _site/icons/
+          convert _site/icons/icon.svg -background none -resize 192x192 _site/icons/icon-192.png
+          convert _site/icons/icon.svg -background none -resize 512x512 _site/icons/icon-512.png
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
