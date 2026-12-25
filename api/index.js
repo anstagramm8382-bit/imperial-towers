@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 const { Readable } = require('node:stream');
+const fsNative = require('node:fs');
 
 let db;
 const STORAGE_BUCKET='iraq-store-files';
@@ -73,12 +74,12 @@ async function apkInfo(key){
  const tmp=path.join(os.tmpdir(),crypto.randomUUID()+'.apk');
  try{
   if(!response.body)throw Error('ملف APK فارغ');
-  await pipeline(Readable.fromWeb(response.body),fs.createWriteStream(tmp));
+  await pipeline(Readable.fromWeb(response.body),fsNative.createWriteStream(tmp));
   const stat=await fs.stat(tmp);
   if(stat.size<100||stat.size>500*1024*1024)throw Error('حجم APK غير صالح (الحد الأقصى 500 ميغابايت)');
   const handle=await fs.open(tmp,'r');const head=Buffer.alloc(2);await handle.read(head,0,2,0);await handle.close();
   if(head.toString()!=='PK')throw Error('الملف ليس APK صالحاً');
-  const sha=crypto.createHash('sha256');for await(const chunk of fs.createReadStream(tmp))sha.update(chunk);
+  const sha=crypto.createHash('sha256');for await(const chunk of fsNative.createReadStream(tmp))sha.update(chunk);
   const parsed=await new AppInfoParser(tmp).parse();const x=parsed.apk||parsed;
   return {size:stat.size,sha256:sha.digest('hex'),name:x.application?.label||x.label||'',package:x.package||x.packageName||'',version:x.versionName||x.version||'1.0',code:Number(x.versionCode||1),minSdk:Number(x.usesSdk?.minSdkVersion||x.minSdkVersion||0)};
  }finally{await fs.unlink(tmp).catch(()=>{});}
@@ -104,6 +105,20 @@ module.exports=async function(req,res){
   }
   const b=await readBody(req),client=setup();
   if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
+  if(a==='blob_upload'){
+   const {handleUpload}=await import('@vercel/blob/client');
+   const result=await handleUpload({
+    body:b,request:req,
+    onBeforeGenerateToken:async pathname=>{
+     const current=await actor(req),profile=current?.profile;
+     if(!profile||profile.status==='banned'||!['developer','super_admin'].includes(profile.role))throw Error('غير مصرح برفع APK');
+     if(!/^apks\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(pathname)||!pathname.startsWith('apks/'+profile.id+'/'))throw Error('مسار رفع غير صالح');
+     return {allowedContentTypes:['application/vnd.android.package-archive','application/octet-stream'],maximumSizeInBytes:500*1024*1024,addRandomSuffix:false,tokenPayload:JSON.stringify({userId:profile.id})};
+    },
+    onUploadCompleted:async({blob,tokenPayload})=>{console.log('APK blob uploaded',blob.pathname,tokenPayload);}
+   });
+   return send(res,200,result);
+  }
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
   if(a==='bootstrap')return send(res,200,{ok:true,profile:p});
@@ -133,20 +148,6 @@ module.exports=async function(req,res){
    if(!image&&type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});
    if(!image)return send(res,200,{key:'apks/'+p.id+'/'+crypto.randomUUID()+'.apk'});
    const key=makeKey('images',types[type]);return send(res,200,{key,url:await signed(key,true,type)});
-  }
-  if(a==='blob_upload'){
-   const {handleUpload}=await import('@vercel/blob/client');
-   const result=await handleUpload({
-    body:b,request:req,
-    onBeforeGenerateToken:async pathname=>{
-     const current=await actor(req),profile=current?.profile;
-     if(!profile||profile.status==='banned'||!['developer','super_admin'].includes(profile.role))throw Error('غير مصرح برفع APK');
-     if(!/^apks\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(pathname)||!pathname.startsWith('apks/'+profile.id+'/'))throw Error('مسار رفع غير صالح');
-     return {allowedContentTypes:['application/vnd.android.package-archive','application/octet-stream'],maximumSizeInBytes:500*1024*1024,addRandomSuffix:false,tokenPayload:JSON.stringify({userId:profile.id})};
-    },
-    onUploadCompleted:async({blob,tokenPayload})=>{console.log('APK blob uploaded',blob.pathname,tokenPayload);}
-   });
-   return send(res,200,result);
   }
   if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
   if(a==='submit'){
