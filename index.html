@@ -27,15 +27,12 @@ main,footer{width:100%;max-width:1100px}img{max-width:100%}
 @media(min-width:800px){nav{max-width:600px;margin:0 auto 12px;border:1px solid var(--l);border-radius:99px}#find{flex:1 1 300px}}
 @media(max-width:360px){body{font-size:14px}.shots img{height:240px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <header><h2 id="brand">NEXORA STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav>
 <a href="#">⌂<br>الرئيسية</a><a href="#account">👤<br>حسابي</a><a href="#dev">⬆<br>المطور</a><a href="#admin">⚙<br>الإدارة</a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">NEXORA STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
 <script>
-let signed=false;const M={id:'x',display_name:'معاينة',role:'user',permissions:[]};
-const T={settings:[{key:'store_name',value:'NEXORA STORE'},{key:'primary_color',value:'#0A84FF'},{key:'home_notice',value:'معاينة: لا يُرسل بريد، وأي رمز من 6 أرقام يُقبل'}],categories:['الألعاب','الأدوات','التعليم','التواصل','الإنتاجية','الترفيه','الأمن والحماية'].map((name,i)=>({id:i+1,name}))};
-window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:signed?{user:M}:null}}),signInWithOtp:async()=>({}),verifyOtp:async()=>(signed=true,{}),signOut:async()=>{signed=false}},from(t){let one=false;const o=new Proxy({},{get:(_,k)=>k==='then'?(f,g)=>Promise.resolve({data:one?M:T[t]||[],count:0}).then(f,g):()=>(k==='single'&&(one=true),o)});return o}})};
-window.fetch=async()=>({ok:true,json:async()=>({})});
 let sb, me, cats, settings = {};
 const $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -47,7 +44,7 @@ async function api(a, body) {
 }
 const run = async f => { try { await f(); } catch (e) { alert(navigator.onLine ? e.message : 'لا يوجد اتصال بالإنترنت'); } };
 const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => run(async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }); return b; };
-const APPS = '*, app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
+const APPS = '*, nexora_app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
 const latest = a => a.app_versions.filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
 const head = a => `${a.icon_url ? `<img src="${esc(a.icon_url)}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
 function cards(list, parent) {
@@ -65,7 +62,7 @@ const pages = {
     let n = 0;
     const load = () => run(async () => {
       const mine = ++n;
-      let r = sb.from('apps').select(APPS).eq('is_published', true).order($('#o').value, { ascending: false }).limit(60);
+      let r = sb.from('nexora_apps').select(APPS).eq('is_published', true).order($('#o').value, { ascending: false }).limit(60);
       if ($('#c').value) r = r.eq('category_id', $('#c').value);
       if ($('#s').value) r = r.ilike('name', `%${$('#s').value}%`);
       const list = await q(r); if (mine !== n || !$('#r')) return;
@@ -74,7 +71,7 @@ const pages = {
     $('#s').oninput = $('#c').onchange = $('#o').onchange = load; load();
   },
   async app(id) {
-    const a = await q(sb.from('apps').select(APPS).eq('id', id).single()), v = latest(a);
+    const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
     view.innerHTML = `<div class="card">${head(a)}<p>${esc(a.developer_name)}</p><p style="white-space:pre-wrap">${esc(a.description)}</p>${v ? `<p>الإصدار ${esc(v.version_name)} · ${(v.size_bytes / 1048576).toFixed(1)} MB · Android API ${v.min_sdk ?? '—'}+<br>التحميلات ${a.download_count} · النشر ${new Date(a.created_at).toLocaleDateString('ar')} · التحديث ${new Date(a.updated_at).toLocaleDateString('ar')}</p><a href="/api?a=download&v=${v.id}"><button>تحميل APK</button></a>` : ''}</div>`;
   },
   async account() {
@@ -118,7 +115,7 @@ const pages = {
       const r = await api('submit', { key, icon, screenshots, developer: $('#dn').value, name: $('#n').value, category_id: $('#c').value, description: $('#d').value });
       alert(`أُرسل للمراجعة: ${r.name} ${r.version}`); render();
     }));
-    for (const a of await q(sb.from('apps').select(APPS).eq('owner_id', me.id))) {
+    for (const a of await q(sb.from('nexora_apps').select(APPS).eq('owner_id', me.id))) {
       const d = document.createElement('div'); d.className = 'card';
       d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${a.app_versions.map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
       d.append(btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
@@ -134,26 +131,26 @@ const pages = {
     const row = (text, ...buttons) => { const d = document.createElement('div'); d.className = 'card'; d.textContent = text; d.append(document.createElement('br'), ...buttons); view.append(d); };
     const act = (label, a, body) => btn(label, async () => { await api(a, body); render(); });
     section('بانتظار المراجعة');
-    for (const v of await q(sb.from('app_versions').select('id,version_name,sha256, apps(name,package_name,developer_name,description)').eq('status', 'pending')))
+    for (const v of await q(sb.from('nexora_app_versions').select('id,version_name,sha256, nexora_apps(name,package_name,developer_name,description)').eq('status', 'pending')))
       row(`${v.apps.name} ${v.version_name}\n${v.apps.package_name} — ${v.apps.developer_name}\n${v.apps.description}\nSHA-256: ${v.sha256}`,
         btn('تنزيل للفحص', async () => location.href = (await api('review_file', { id: v.id })).url),
         act('قبول', 'review', { id: v.id, approve: true }), btn('رفض', async () => { const f = await ask('رفض التطبيق', [['note', 'سبب الرفض', '']]); if (f) { await api('review', { id: v.id, approve: false, ...f }); render(); } }));
     section('التطبيقات');
-    for (const a of await q(sb.from('apps').select('*').limit(100)))
+    for (const a of await q(sb.from('nexora_apps').select('*').limit(100)))
       row(a.name, act(a.is_published ? 'إيقاف النشر' : 'إعادة النشر', 'flags', { id: a.id, is_published: !a.is_published }),
         act(a.is_featured ? 'إلغاء التمييز' : 'تمييز', 'flags', { id: a.id, is_featured: !a.is_featured }), act('حذف', 'delete_app', { id: a.id }));
     section('المستخدمون');
-    for (const u of await q(sb.from('profiles').select('*').limit(100)))
+    for (const u of await q(sb.from('nexora_profiles').select('*').limit(100)))
       row(`${u.display_name} — ${u.role} — ${u.status}`, act(u.status === 'active' ? 'حظر' : 'فك الحظر', 'user_status', { id: u.id, status: u.status === 'active' ? 'banned' : 'active' }));
     section('الإعدادات');
-    for (const s of await q(sb.from('settings').select('*')))
+    for (const s of await q(sb.from('nexora_settings').select('*')))
       row(`${s.key}: ${s.value}`, btn('تغيير', async () => {
         const f = await ask('تغيير الإعداد', [['v', s.key, s.value]]); if (!f) return; const t = f.v;
         const value = typeof s.value === 'number' ? Number(t) : typeof s.value === 'boolean' ? t === 'true' : t;
         await api('save_setting', { key: s.key, value }); location.reload();
       }));
     section('سجل الإدارة');
-    for (const l of await q(sb.from('audit_log').select('*').order('at', { ascending: false }).limit(30)))
+    for (const l of await q(sb.from('nexora_audit_log').select('*').order('at', { ascending: false }).limit(30)))
       row(`${l.at} — ${l.actor_name} — ${l.action} — ${l.target} — ${JSON.stringify(l.changes)}`);
   },
   async rights() {
@@ -195,15 +192,15 @@ function login(email = '') {
 async function start() {
   const c = await (await fetch('/api?a=config')).json();
   sb = supabase.createClient(c.url, c.key);
-  const s = settings = Object.fromEntries((await q(sb.from('settings').select('*'))).map(r => [r.key, r.value]));
+  const s = settings = Object.fromEntries((await q(sb.from('nexora_settings').select('*'))).map(r => [r.key, r.value]));
   document.title = $('#brand').textContent = $('.name').textContent = s.store_name;
   document.documentElement.style.setProperty('--c', s.primary_color);
   const session = (await sb.auth.getSession()).data.session;
   document.body.classList.toggle('out', !session);
   if (!session) return login();
-  cats = await q(sb.from('categories').select('*').order('sort_order'));
+  cats = await q(sb.from('nexora_categories').select('*').order('sort_order'));
   const user = session.user;
-  if (user) me = await q(sb.from('profiles').select('*').eq('id', user.id).single());
+  if (user) me = await q(sb.from('nexora_profiles').select('*').eq('id', user.id).single());
   const nav = document.querySelector('a[href="#admin"]'); nav.hidden = !['super_admin', 'admin', 'moderator'].includes(me.role);
   onhashchange = render; render();
 }
@@ -226,7 +223,7 @@ function extend(name, more) { const base = pages[name]; pages[name] = async id =
 
 extend('dev', async () => {
   if (!me || !['developer', 'super_admin'].includes(me.role)) return;
-  for (const a of await q(sb.from('apps').select('id,name').eq('owner_id', me.id)))
+  for (const a of await q(sb.from('nexora_apps').select('id,name').eq('owner_id', me.id)))
     picker(`صور ${a.name} (حتى 6، تستبدل السابقة وتُعاد للمراجعة)`, true, keys => api('screenshots', { id: a.id, keys }));
 });
 
@@ -235,7 +232,7 @@ extend('admin', async () => {
   const has = p => me.role === 'super_admin' || (me.role === 'admin' && me.permissions.includes(p)) || (me.role === 'moderator' && ['apps', 'reports'].includes(p));
   if (has('reports')) {
     el('h3', 'البلاغات');
-    for (const r of await q(sb.from('reports').select('*, apps(name)').order('id', { ascending: false }).limit(50))) {
+    for (const r of await q(sb.from('nexora_reports').select('*, apps(name)').order('id', { ascending: false }).limit(50))) {
       el('p', `${r.apps?.name ?? 'محذوف'} — ${r.reason} — ${r.details} — ${r.reporter_email} — القرار: ${r.decision ?? 'معلق'}`);
       if (!r.decision) view.append(btn('إيقاف التطبيق', async () => { await api('decide', { id: r.id, unpublish: true }); render(); }), ' ',
         btn('رفض البلاغ', async () => { await api('decide', { id: r.id }); render(); }));
@@ -281,7 +278,7 @@ extend('admin', async () => {
   if (has('settings')) picker('تغيير الشعار', false, async ([key]) => { await api('logo', { key }); location.reload(); });
   if (me.role === 'super_admin') {
     el('h3', 'الصلاحيات');
-    for (const u of await q(sb.from('profiles').select('*').neq('id', me.id).limit(100)))
+    for (const u of await q(sb.from('nexora_profiles').select('*').neq('id', me.id).limit(100)))
       view.append(btn(`${u.display_name} (${u.role})`, async () => {
         const f = await ask('الصلاحيات', [['role', 'user / developer / moderator / admin', u.role], ['p', 'للمدير: apps,users,reports,categories,settings,storage,audit', u.permissions.join(',')]]); if (!f) return;
         const role = f.role.trim(), permissions = f.p.split(',').map(x => x.trim());
@@ -299,7 +296,7 @@ extend('rights', async () => {
 extend('dev', async () => {
   if (!me) return;
   el('h3', 'سجل العمليات');
-  for (const l of await q(sb.from('audit_log').select('action,at').eq('actor_id', me.id).order('at', { ascending: false }).limit(20)))
+  for (const l of await q(sb.from('nexora_audit_log').select('action,at').eq('actor_id', me.id).order('at', { ascending: false }).limit(20)))
     el('p', `${new Date(l.at).toLocaleString('ar')} — ${l.action}`);
 });
 
@@ -308,7 +305,7 @@ extend('rights', async () => { if (settings.terms) el('p', settings.terms).style
 extend('admin', async () => {
   if (!me || !(me.role === 'super_admin' || (me.role === 'admin' && me.permissions.includes('users')))) return;
   el('h3', 'حذف الحسابات');
-  for (const u of await q(sb.from('profiles').select('id,display_name,role').neq('id', me.id).neq('role', 'super_admin').limit(100)))
+  for (const u of await q(sb.from('nexora_profiles').select('id,display_name,role').neq('id', me.id).neq('role', 'super_admin').limit(100)))
     view.append(btn(`حذف ${u.display_name || u.id}`, async () => {
       if (confirm('حذف الحساب وكل تطبيقاته نهائياً؟')) { await api('delete_user', { id: u.id }); render(); }
     }), ' ');
@@ -316,7 +313,7 @@ extend('admin', async () => {
 
 extend('dev', async () => {
   if (!me) return;
-  const list = await q(sb.from('notifications').select('message,at').order('at', { ascending: false }).limit(10));
+  const list = await q(sb.from('nexora_notifications').select('message,at').order('at', { ascending: false }).limit(10));
   if (list.length) el('h3', 'الإشعارات');
   for (const n of list) el('p', `${new Date(n.at).toLocaleDateString('ar')} — ${n.message}`);
 });
@@ -326,15 +323,15 @@ extend('admin', async () => {
   const week = new Date(Date.now() - 7 * 864e5).toISOString();
   const count = async (t, f = r => r) => (await f(sb.from(t).select('*', { count: 'exact', head: true }))).count ?? '—';
   // app_versions has column-level grants, so it is counted by id
-  const rejected = (await sb.from('app_versions').select('id', { count: 'exact', head: true }).eq('status', 'rejected')).count ?? '—';
-  const apps = await q(sb.from('apps').select('download_count').limit(1000));
+  const rejected = (await sb.from('nexora_app_versions').select('id', { count: 'exact', head: true }).eq('status', 'rejected')).count ?? '—';
+  const apps = await q(sb.from('nexora_apps').select('download_count').limit(1000));
   const rows = [
     ['المطورون', await count('profiles', r => r.eq('role', 'developer'))],
     ['مستخدمون جدد (7 أيام)', await count('profiles', r => r.gte('created_at', week))],
     ['تطبيقات جديدة (7 أيام)', await count('apps', r => r.gte('created_at', week))],
     ['إصدارات مرفوضة', rejected],
     ['البلاغات', await count('reports')],
-    ['التقييمات', (await sb.from('ratings').select('app_id', { count: 'exact', head: true })).count ?? '—'],
+    ['التقييمات', (await sb.from('nexora_ratings').select('app_id', { count: 'exact', head: true })).count ?? '—'],
     ['التحميلات', apps.reduce((n, a) => n + a.download_count, 0)]
   ];
   const box = el('div', ''); box.className = 'grid';
@@ -351,7 +348,7 @@ const stars = id => scores[id] ? `★ ${(scores[id].sum / scores[id].n).toFixed(
 const tile = a => `<a class="tile" href="#app/${a.id}">${icon(a)}<span><b>${esc(a.name)}</b><em>${esc(a.summary)}</em><small>${stars(a.id)} · الإصدار ${esc(latest(a)?.version_name)} · ${a.download_count} تحميل</small></span></a>`;
 function cards(list, parent) { parent.insertAdjacentHTML('beforeend', list.length ? `<div class="apps">${list.map(tile).join('')}</div>` : '<p>لا توجد تطبيقات هنا بعد</p>'); }
 const find = (column = 'created_at', cat, text) => {
-  let r = sb.from('apps').select(APPS).eq('is_published', true).order(column, { ascending: false }).limit(cat || text ? 60 : 6);
+  let r = sb.from('nexora_apps').select(APPS).eq('is_published', true).order(column, { ascending: false }).limit(cat || text ? 60 : 6);
   if (column === 'is_featured') r = r.eq(column, true);
   if (cat) r = r.eq('category_id', cat);
   if (text) r = r.ilike('name', `%${text}%`);
@@ -359,7 +356,7 @@ const find = (column = 'created_at', cat, text) => {
 };
 async function loadScores() {
   scores = {};
-  for (const r of await q(sb.from('ratings').select('app_id,stars').limit(1000))) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.stars; s.n++; }
+  for (const r of await q(sb.from('nexora_ratings').select('app_id,stars').limit(1000))) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.stars; s.n++; }
 }
 let turn = 0;
 async function store(cat, text) {
@@ -383,8 +380,8 @@ pages.cat = id => store(id);
 $('#find').oninput = e => { if (location.hash && !location.hash.startsWith('#cat')) history.replaceState(null, '', '#'); run(() => store(null, e.target.value.trim())); };
 pages.app = async id => {
   turn++; await loadScores();
-  const a = await q(sb.from('apps').select(APPS).eq('id', id).single()), v = latest(a);
-  const list = await q(sb.from('ratings').select('stars,comment').eq('app_id', id).limit(1000));
+  const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
+  const list = await q(sb.from('nexora_ratings').select('stars,comment').eq('app_id', id).limit(1000));
   const size = v ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—', date = d => new Date(d).toLocaleDateString('ar');
   view.innerHTML = `<div class="top">${icon(a)}<div><h1>${esc(a.name)}</h1><p>${esc(a.developer_name)}</p></div></div>
     <div class="facts"><span><b>${stars(a.id)}</b>${list.length} تقييم</span><span><b>${a.download_count}</b>تحميل</span><span><b dir="ltr">${size}</b>الحجم</span></div>
