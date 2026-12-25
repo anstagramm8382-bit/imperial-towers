@@ -29,8 +29,16 @@ async function actor(req){
  const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
  if(!token)return null;
  const {data,error}=await db.auth.getUser(token);if(error||!data.user)return null;
- const {data:p,error:pe}=await db.from('nexora_profiles').select('*').eq('id',data.user.id).maybeSingle();
- if(pe)throw pe;return {user:data.user,profile:p};
+ let {data:p,error:pe}=await db.from('nexora_profiles').select('*').eq('id',data.user.id).maybeSingle();
+ if(pe)throw pe;
+ if(!p){
+  const display=String(data.user.user_metadata?.display_name||data.user.email?.split('@')[0]||'مستخدم جديد').slice(0,80);
+  const {error:ie}=await db.from('nexora_profiles').insert({id:data.user.id,display_name:display,role:'user',status:'active'});
+  if(ie && !String(ie.code||'').includes('23505'))throw ie;
+  const again=await db.from('nexora_profiles').select('*').eq('id',data.user.id).single();
+  if(again.error)throw again.error;p=again.data;
+ }
+ return {user:data.user,profile:p};
 }
 function can(p,permission){return p?.role==='super_admin'||(p?.role==='admin'&&(p.permissions||[]).includes(permission))||(p?.role==='moderator'&&['apps','reports'].includes(permission));}
 function requirePermission(p,permission){if(!can(p,permission))throw Object.assign(Error('غير مصرح'),{status:403});}
@@ -51,7 +59,7 @@ module.exports=async function(req,res){
   if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(apps|images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
-  if(a==='download'){
+  if(a==='bootstrap')return send(res,200,{ok:true,profile:p});\n  if(a==='download'){
    const id=b.v||url.searchParams.get('v');const {data:v,error}=await client.from('nexora_app_versions').select('id,app_id,object_key,status').eq('id',id).eq('status','approved').maybeSingle();if(error)throw error;if(!v)return send(res,404,{error:'الإصدار غير متاح'});
    const {data:app,error:ae}=await client.from('nexora_apps').select('id,is_published,download_count,downloads').eq('id',v.app_id).maybeSingle();if(ae)throw ae;if(!app?.is_published)return send(res,404,{error:'التطبيق غير منشور'});
    const ip=clean(req.headers['x-forwarded-for']).split(',')[0]||clean(req.socket?.remoteAddress);const hash=crypto.createHmac('sha256',process.env.IP_SALT).update(ip).digest('hex');
