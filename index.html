@@ -370,13 +370,19 @@ const find = (column = 'created_at', cat, text) => {
   if (text) r = r.ilike('name', `%${text}%`);
   return q(r);
 };
+let scoresPromise = null;
 async function loadScores() {
-  scores = {};
-  for (const r of await q(sb.from('nexora_reviews').select('app_id,rating').limit(1000))) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.rating; s.n++; }
+  if (scoresPromise) return scoresPromise;
+  scoresPromise = (async () => {
+    const rows = await q(sb.from('nexora_reviews').select('app_id,rating').limit(1000));
+    scores = {};
+    for (const r of rows) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.rating; s.n++; }
+  })().catch(error => { scoresPromise = null; throw error; });
+  return scoresPromise;
 }
 let turn = 0;
 async function store(cat, text) {
-  const mine = ++turn; await loadScores();
+  const mine = ++turn; loadScores().catch(() => {});
   const chips = `<div class="chips"><a href="#" class="${cat ? '' : 'on'}">الكل</a>${cats.map(c => `<a href="#cat/${c.id}" class="${c.id == cat ? 'on' : ''}">${esc(c.icon || '')} ${esc(c.name)}</a>`).join('')}</div>`;
   const groups = cat || text ? [[text ? 'نتائج البحث' : cats.find(c => c.id == cat)?.name, 'download_count']]
     : [['مميزة', 'is_featured'], ['الأكثر تحميلاً', 'download_count'], ['أحدث التطبيقات', 'created_at'], ['محدثة مؤخراً', 'updated_at']];
@@ -395,7 +401,7 @@ pages.home = () => store();
 pages.cat = id => store(id);
 $('#find').oninput = e => { if (location.hash && !location.hash.startsWith('#cat')) history.replaceState(null, '', '#'); run(() => store(null, e.target.value.trim())); };
 pages.app = async id => {
-  turn++; await loadScores();
+  turn++;
   const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
   const list = await q(sb.from('nexora_reviews').select('rating,body').eq('app_id', id).limit(1000));
   const size = v ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—', date = d => new Date(d).toLocaleDateString('ar');
