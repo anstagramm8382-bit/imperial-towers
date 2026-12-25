@@ -1071,16 +1071,17 @@ const pages = {
         <div class="admin-nav" id="admin-nav">${tabs.map(([id,ico,label])=>`<button type="button" data-admin-tab="${id}" class="${id==='overview'?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</div>
       </aside>
       <section class="admin-main">
-        <div class="admin-heading"><div><span class="admin-eyebrow">IRAQ STORE / ADMINISTRATION</span><h1>مركز التحكم</h1><p>لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">مساحة الإدارة</small></span><button type="button" class="admin-switch-personal" onclick="location.hash='account'">حسابي الشخصي ↗</button></div></div>
-        <section class="admin-welcome"><div><span class="admin-eyebrow">لوحة القيادة الرئيسية</span><h2>أهلاً بك، ${esc(me.display_name||'مدير المتجر')}</h2><p>تابع حالة المتجر واتخذ قرارات الإدارة من مساحة عمل واحدة.</p></div><div class="admin-welcome-mark">IS<span>CONTROL</span></div></section>
+        <div class="admin-heading"><div><span class="admin-eyebrow">IRAQ STORE / ADMINISTRATION</span><h1 id="admin-title">مركز التحكم</h1><p id="admin-subtitle">لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">مساحة الإدارة</small></span><button type="button" class="admin-switch-personal" onclick="location.hash='account'">حسابي الشخصي ↗</button></div></div>
+        <div id="admin-overview"><section class="admin-welcome"><div><span class="admin-eyebrow">لوحة القيادة الرئيسية</span><h2>أهلاً بك، ${esc(me.display_name||'مدير المتجر')}</h2><p>تابع حالة المتجر واتخذ قرارات الإدارة من مساحة عمل واحدة.</p></div><div class="admin-welcome-mark">IS<span>CONTROL</span></div></section>
         <div class="admin-stats admin-stats-rich">
           ${metrics.map(([ico,label,value,note,tone])=>`<article class="admin-stat admin-stat-rich ${tone}"><div class="admin-stat-top"><span class="admin-stat-icon">${ico}</span><small>${label}</small></div><strong>${value}</strong><span>${note}</span></article>`).join('')}
         </div>
         <section class="admin-insight-strip"><div><small>مستخدمون جدد خلال 7 أيام</small><strong>${newUsers}</strong><span>حساب جديد خلال الأسبوع</span></div><div><small>نسبة التطبيقات المنشورة</small><strong>${apps?Math.round(published/apps*100):0}%</strong><span>من إجمالي التطبيقات المسجلة</span></div><div><small>حالة حساب الإدارة</small><strong>نشط</strong><span>صلاحيات إدارة المتجر</span></div></section>
-        <div id="admin-content" class="admin-panel"></div>
+        </div><div id="admin-content" class="admin-panel"></div>
       </section>
     </div>`;
-    const content=view.querySelector('#admin-content'),nav=view.querySelector('#admin-nav');
+    const content=view.querySelector('#admin-content'),nav=view.querySelector('#admin-nav'),overview=view.querySelector('#admin-overview'),title=view.querySelector('#admin-title'),subtitle=view.querySelector('#admin-subtitle');
+     const sectionInfo={overview:['مركز التحكم','لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.'],review:['مراجعة التطبيقات','راجع الإصدارات الجديدة قبل إتاحتها للمستخدمين.'],apps:['إدارة التطبيقات','تحكم بالتطبيقات المنشورة وحالتها وظهورها.'],users:['إدارة المستخدمين','إدارة الحسابات والصلاحيات وحالة الوصول.'],settings:['إعدادات المتجر','تحكم بإعدادات التشغيل والهوية.'],audit:['سجل الإدارة','راجع العمليات التي نُفذت داخل لوحة الإدارة.']};
     const panel=(title,sub='')=>{content.innerHTML=`<div class="admin-panel-head"><div><h2>${title}</h2>${sub?`<small style="color:#8fa7c4">${sub}</small>`:''}</div></div><div class="admin-list" id="admin-list"></div>`;return content.querySelector('#admin-list');};
     const row=(parent,title,meta,actions=[],status='')=>{
       const d=document.createElement('div');d.className='admin-row';
@@ -1095,7 +1096,11 @@ const pages = {
     const act=(label,a,body,kind='')=>{const b=btn(label,async()=>{await api(a,body);await show(current);});if(kind)b.classList.add(kind);return b;};
     let current='overview';
     async function show(tab){
-      current=tab;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===tab));
+      current=tab;
+       const info=sectionInfo[tab]||sectionInfo.overview;
+       title.textContent=info[0];subtitle.textContent=info[1];
+       overview.hidden=tab!=='overview';content.hidden=tab==='overview';
+       nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===tab));
       if(tab==='overview'){
         const list=panel('ملخص النشاط','آخر العناصر التي تحتاج انتباهك');
         const [waiting,recent]=await Promise.all([
