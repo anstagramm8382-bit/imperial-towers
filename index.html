@@ -34,20 +34,22 @@ main,footer{width:100%;max-width:1100px}img{max-width:100%}
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
 <script>
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
+// GitHub Pages hosts the storefront; Vercel hosts the API.
+const API_BASE = 'https://imperial-towers-taupe.vercel.app';
 let sb, me, cats, settings = {};
 const $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
 async function api(a, body) {
   const s = (await sb.auth.getSession()).data.session;
-  const r = await fetch('/api?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (s?.access_token || '') }, body: JSON.stringify(body || {}) });
+  const r = await fetch(API_BASE + '/api?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (s?.access_token || '') }, body: JSON.stringify(body || {}) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
 }
 const run = async f => { try { await f(); } catch (e) { alert(navigator.onLine ? e.message : 'لا يوجد اتصال بالإنترنت'); } };
 const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => run(async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }); return b; };
 const APPS = '*, nexora_app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
 const latest = a => (a.nexora_app_versions || []).filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
-const mediaUrl = k => /^https?:\/\//i.test(String(k || '')) ? k : `/api?a=media&k=${encodeURIComponent(k || '')}`;
+const mediaUrl = k => /^https?:\/\//i.test(String(k || '')) ? k : `${API_BASE}/api?a=media&k=${encodeURIComponent(k || '')}`;
 const head = a => `${a.icon_url ? `<img src="${esc(mediaUrl(a.icon_url))}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
 function cards(list, parent) {
   const g = document.createElement('div'); g.className = 'grid';
@@ -74,7 +76,7 @@ const pages = {
   },
   async app(id) {
     const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
-    view.innerHTML = `<div class="card">${head(a)}<p>${esc(a.developer_name)}</p><p style="white-space:pre-wrap">${esc(a.description)}</p>${v ? `<p>الإصدار ${esc(v.version_name)} · ${(v.size_bytes / 1048576).toFixed(1)} MB · Android API ${v.min_sdk ?? '—'}+<br>التحميلات ${a.download_count} · النشر ${new Date(a.created_at).toLocaleDateString('ar')} · التحديث ${new Date(a.updated_at).toLocaleDateString('ar')}</p><a href="/api?a=download&v=${v.id}"><button>تحميل APK</button></a>` : ''}</div>`;
+    view.innerHTML = `<div class="card">${head(a)}<p>${esc(a.developer_name)}</p><p style="white-space:pre-wrap">${esc(a.description)}</p>${v ? `<p>الإصدار ${esc(v.version_name)} · ${(v.size_bytes / 1048576).toFixed(1)} MB · Android API ${v.min_sdk ?? '—'}+<br>التحميلات ${a.download_count} · النشر ${new Date(a.created_at).toLocaleDateString('ar')} · التحديث ${new Date(a.updated_at).toLocaleDateString('ar')}</p><a href="${API_BASE}/api?a=download&v=${v.id}"><button>تحميل APK</button></a>` : ''}</div>`;
   },
   async account() {
     if (!me) return login();
@@ -193,7 +195,7 @@ function login(email = '', mode = 'login') {
   };
 }
 async function start() {
-  const configResponse = await fetch('/api?a=config');
+  const configResponse = await fetch(API_BASE + '/api?a=config');
   if (!configResponse.ok) throw new Error('تعذر الاتصال بإعدادات المتجر');
   const c = await configResponse.json();
   if (!c.url || !c.key) throw new Error('إعدادات Supabase غير مكتملة على الاستضافة');
@@ -399,7 +401,7 @@ pages.app = async id => {
   view.innerHTML = `<div class="top">${icon(a)}<div><h1>${esc(a.name)}</h1><p>${esc(a.developer_name)}</p></div></div>
     <div class="facts"><span><b>${stars(a.id)}</b>${list.length} تقييم</span><span><b>${a.download_count}</b>تحميل</span><span><b dir="ltr">${size}</b>الحجم</span></div>
     ${v ? '<button class="get" id="get">تحميل APK</button>' : ''}
-    <div class="shots">${(a.screenshots || []).map(k => `<img src="/api?a=media&k=${encodeURIComponent(k)}" alt="صورة من التطبيق">`).join('')}</div>
+    <div class="shots">${(a.screenshots || []).map(k => `<img src="${API_BASE}/api?a=media&k=${encodeURIComponent(k)}" alt="صورة من التطبيق">`).join('')}</div>
     <h2>عن التطبيق</h2><p class="text">${esc(a.description)}</p>
     <p class="card">الإصدار ${esc(v?.version_name)}<br>يتطلب Android API ${v?.min_sdk ?? '—'} فأحدث<br>نُشر ${date(a.created_at)}<br>آخر تحديث ${date(a.updated_at)}</p>
     <h2>التقييمات</h2>${list.filter(r => r.body).slice(0, 20).map(r => `<p class="card">${'★'.repeat(r.rating)}<br>${esc(r.body)}</p>`).join('') || '<p>لا توجد تعليقات بعد</p>'}`;
