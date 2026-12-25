@@ -333,7 +333,7 @@ extend('admin', async () => {
     ['تطبيقات جديدة (7 أيام)', await count('apps', r => r.gte('created_at', week))],
     ['إصدارات مرفوضة', rejected],
     ['البلاغات', await count('reports')],
-    ['التقييمات', (await sb.from('nexora_ratings').select('app_id', { count: 'exact', head: true })).count ?? '—'],
+    ['التقييمات', (await sb.from('nexora_reviews').select('app_id', { count: 'exact', head: true })).count ?? '—'],
     ['التحميلات', apps.reduce((n, a) => n + a.download_count, 0)]
   ];
   const box = el('div', ''); box.className = 'grid';
@@ -358,7 +358,7 @@ const find = (column = 'created_at', cat, text) => {
 };
 async function loadScores() {
   scores = {};
-  for (const r of await q(sb.from('nexora_ratings').select('app_id,stars').limit(1000))) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.stars; s.n++; }
+  for (const r of await q(sb.from('nexora_reviews').select('app_id,rating').limit(1000))) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.rating; s.n++; }
 }
 let turn = 0;
 async function store(cat, text) {
@@ -383,7 +383,7 @@ $('#find').oninput = e => { if (location.hash && !location.hash.startsWith('#cat
 pages.app = async id => {
   turn++; await loadScores();
   const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
-  const list = await q(sb.from('nexora_ratings').select('stars,comment').eq('app_id', id).limit(1000));
+  const list = await q(sb.from('nexora_reviews').select('rating,body').eq('app_id', id).limit(1000));
   const size = v ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—', date = d => new Date(d).toLocaleDateString('ar');
   view.innerHTML = `<div class="top">${icon(a)}<div><h1>${esc(a.name)}</h1><p>${esc(a.developer_name)}</p></div></div>
     <div class="facts"><span><b>${stars(a.id)}</b>${list.length} تقييم</span><span><b>${a.download_count}</b>تحميل</span><span><b dir="ltr">${size}</b>الحجم</span></div>
@@ -391,7 +391,7 @@ pages.app = async id => {
     <div class="shots">${(a.screenshots || []).map(k => `<img src="/api?a=media&k=${encodeURIComponent(k)}" alt="صورة من التطبيق">`).join('')}</div>
     <h2>عن التطبيق</h2><p class="text">${esc(a.description)}</p>
     <p class="card">الإصدار ${esc(v?.version_name)}<br>يتطلب Android API ${v?.min_sdk ?? '—'} فأحدث<br>نُشر ${date(a.created_at)}<br>آخر تحديث ${date(a.updated_at)}</p>
-    <h2>التقييمات</h2>${list.filter(r => r.comment).slice(0, 20).map(r => `<p class="card">${'★'.repeat(r.stars)}<br>${esc(r.comment)}</p>`).join('') || '<p>لا توجد تعليقات بعد</p>'}`;
+    <h2>التقييمات</h2>${list.filter(r => r.body).slice(0, 20).map(r => `<p class="card">${'★'.repeat(r.rating)}<br>${esc(r.body)}</p>`).join('') || '<p>لا توجد تعليقات بعد</p>'}`;
   if (v) $('#get').onclick = () => run(async () => { location.href = (await api('download', { v: v.id })).url; });
   if (!me) return el('p', 'سجّل الدخول للتقييم أو الإبلاغ');
   view.append(btn('قيّم التطبيق', async () => { const f = await ask('قيّم التطبيق', [['stars', 'من 1 إلى 5', 5], ['comment', 'تعليقك', '']]); if (f) { await api('rate', { app_id: id, ...f }); render(); } }), ' ',
