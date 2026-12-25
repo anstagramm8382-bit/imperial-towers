@@ -58,8 +58,18 @@ async function apkInfo(key){
  try{const parsed=await new AppInfoParser(tmp).parse();const x=parsed.apk||parsed;return {bytes,name:x.application?.label||x.label||'',package:x.package||x.packageName||'',version:x.versionName||x.version||'1.0',code:Number(x.versionCode||1),minSdk:Number(x.usesSdk?.minSdkVersion||x.minSdkVersion||0)};}
  finally{await fs.unlink(tmp).catch(()=>{});}
 }
+function applyCors(req,res){
+ const origin=String(req.headers.origin||'');
+ const allowed=new Set(['https://anstagramm8382-bit.github.io',process.env.STORE_ORIGIN].filter(Boolean));
+ if(allowed.has(origin)) res.setHeader('access-control-allow-origin',origin);
+ res.setHeader('vary','Origin');
+ res.setHeader('access-control-allow-methods','GET, POST, OPTIONS');
+ res.setHeader('access-control-allow-headers','Content-Type, Authorization');
+ res.setHeader('access-control-max-age','86400');
+}
 module.exports=async function(req,res){
  try{
+  applyCors(req,res);
   if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
   const url=new URL(req.url,'https://iraq-store.local'),a=url.searchParams.get('a');
   if(a==='config'){
