@@ -6,7 +6,7 @@
 
 - Node.js 22.x
 - مشروع Supabase
-- Cloudflare R2 لتخزين ملفات APK والصور
+- Supabase Storage (bucket خاص `iraq-store-files`، بحد أقصى 50 MB للملف)
 - مشروع Vercel مرتبط بهذا المستودع
 
 ## متغيرات Vercel
@@ -16,14 +16,10 @@
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (سري، للخادم فقط)
-- `R2_ENDPOINT`
-- `R2_ACCESS_KEY_ID` (سري)
-- `R2_SECRET_ACCESS_KEY` (سري)
-- `R2_BUCKET` (الافتراضي: `nexora`)
 - `IP_SALT` (قيمة عشوائية طويلة وسرية)
 - `VIRUSTOTAL_API_KEY` (اختياري)
 
-لا تضع مفاتيح الخدمة أو R2 أو IP_SALT في `index.html` أو أي ملف يرسل للمتصفح.
+لا تضع مفاتيح الخدمة أو IP_SALT في `index.html` أو أي ملف يرسل للمتصفح.
 
 ## النشر
 
