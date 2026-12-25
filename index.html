@@ -33,7 +33,7 @@ body{background:radial-gradient(circle at 80% -10%,#2a2110,var(--bg) 55%) fixed}
 header{display:flex;align-items:center;gap:14px;max-width:1100px;margin:auto}header h1{font-size:2rem;background:linear-gradient(100deg,#a9802f,#fff0bd,#c99a3e);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pane{background:#0c101ae0;border:1px solid var(--line);border-radius:18px;padding:14px}
 .go{background:linear-gradient(100deg,#c99a3e,#ffe9a8,#c99a3e);color:#1c1504;box-shadow:0 6px 24px #e8c46a33}
-.ava{border-radius:50%;border:3px solid var(--acc);box-shadow:0 0 30px #e8c46a66;width:64px;height:64px}
+.ava{border-radius:50%;border:3px solid var(--acc);box-shadow:0 0 30px #e8c46a66;width:64px;height:64px;object-fit:contain;object-position:center}
 header .ava{margin-inline-start:auto}
 footer{text-align:center;padding:30px 16px;color:var(--mute)}footer .ava{width:150px;height:150px}footer b{display:block;font-size:1.4rem;color:var(--acc)}
 #splash{position:fixed;inset:0;z-index:9;background:#07090f;display:grid;place-content:center;text-align:center;cursor:pointer;transition:opacity .6s,visibility .6s}
@@ -47,7 +47,7 @@ footer{text-align:center;padding:30px 16px;color:var(--mute)}footer .ava{width:1
 <div>
 <nav><button data-p="p1" class="on">المصدر</button><button data-p="p2">القوالب</button><button data-p="p3">الكابشن</button><button data-p="p4">المنصة والصوت</button></nav>
 <div class="pane on" id="p1"><label>مفتاح Gemini API <input id="key" type="password" dir="ltr"></label>
-<label>اسم النموذج <input id="model" dir="ltr" value="gemini-3.8-flash"></label>
+<label>اسم النموذج <input id="model" list="gemini-models" dir="ltr" value="gemini-3.8-flash" placeholder="اختر نموذجاً أو اكتب اسمه"><datalist id="gemini-models"></datalist></label>
 <label>ملف الفيديو (لازم للتصدير) <input id="file" type="file" accept="video/*"></label>
 <label>أو رابط يوتيوب عام (للتحليل) <input id="yt" type="url" dir="ltr"></label>
 <div class="row">
@@ -104,6 +104,33 @@ const $=id=>document.getElementById(id),v=$('v'),cv=$('cv'),g=cv.getContext('2d'
 const say=t=>$('status').textContent=t;
 let clips=[],cur=null,busy=false,audio,dest;
 try{$('key').value=localStorage.k||''}catch(e){}
+async function loadGeminiModels(){
+  const key=$('key').value.trim();
+  if(!key)return;
+  try{
+    say('جاري جلب نماذج Gemini المتاحة لمفتاحك…');
+    const res=await fetch(G+'v1beta/models?pageSize=100&key='+encodeURIComponent(key));
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error?.message||'تعذر جلب النماذج');
+    const models=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'));
+    if(!models.length)throw new Error('لا توجد نماذج تدعم generateContent لهذا المفتاح');
+    const dl=$('gemini-models');dl.innerHTML='';
+    models.forEach(m=>{
+      const o=document.createElement('option');
+      o.value=(m.name||'').replace(/^models\\//,'');
+      o.label=m.displayName||o.value;
+      dl.append(o);
+    });
+    const current=$('model').value.trim();
+    if(!models.some(m=>(m.name||'').replace(/^models\\//,'')===current)){
+      const preferred=models.find(m=>/flash/i.test(m.name||''))||models[0];
+      $('model').value=(preferred.name||'').replace(/^models\\//,'');
+    }
+    say('تم العثور على '+models.length+' نموذجاً متاحاً. اختر النموذج من الحقل.');
+  }catch(e){say('تعذر جلب النماذج: '+e.message)}
+}
+$('key').addEventListener('change',loadGeminiModels);
+
 $('file').onchange=()=>{const f=$('file').files[0];if(f)v.src=URL.createObjectURL(f)};
 
 const sec=t=>String(t).split(':').reduce((a,x)=>a*60+ +x,0);
