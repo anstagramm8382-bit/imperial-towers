@@ -84,50 +84,83 @@ footer{text-align:center;color:var(--m);font-size:12px;margin-top:24px}
 <nav id="nav"></nav>
 <dialog id="box"></dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-// [name, summary, emoji, color, category, rating, downloads]
-const apps = []; // [name, summary, emoji, color, category, rating, downloads]
-const cats = [['🎮', 'الألعاب'], ['🛠', 'الأدوات'], ['🎓', 'التعليم'], ['💬', 'التواصل'], ['▦', 'المزيد']];
-const tabs = [['⌂', 'الرئيسية'], ['▦', 'التصنيفات'], ['⤓', 'تحميلاتي'], ['♡', 'المفضلة'], ['☰', 'المزيد']];
-const fav = new Set(), got = new Set();
-let tab = 0, cat = '', byRating = false;
-
-function show(html) { const d = $('#box'); d.innerHTML = html + '<br><br><button class="go">إغلاق</button>'; d.querySelector('button:last-child').onclick = () => d.close(); d.showModal(); }
-
-function draw() {
-  const text = $('#q').value.trim().toLowerCase();
-  let list = apps.map((a, i) => [...a, i]).filter(a =>
-    (!text || (a[0] + a[1]).toLowerCase().includes(text)) && (!cat || a[4] === cat) &&
-    (tab !== 2 || got.has(a[7])) && (tab !== 3 || fav.has(a[7])));
-  if (byRating) list.sort((a, b) => b[5] - a[5]);
-  $('#top').hidden = tab > 1 || !!text;
-  $('#title').textContent = text ? 'نتائج البحث' : tab === 2 ? 'تحميلاتي' : tab === 3 ? 'المفضلة' : cat || '🔥 أحدث التطبيقات';
-  $('#list').innerHTML = list.map(([n, s, e, c, , r, d, i]) => `<article class="card" data-app="${i}">
-    <button class="fav ${fav.has(i) ? 'on' : ''}" data-fav="${i}" aria-label="المفضلة">♥</button>
-    <div class="ic" style="background:${c}">${e}</div><h3>${n}</h3><p>${s}</p>
-    <div class="meta"><i>★</i> ${r} &nbsp; ⤓ ${d}</div>
-    <button class="get ${got.has(i) ? 'done' : ''}" data-get="${i}">${got.has(i) ? '✓ تمت' : '⤓ تحميل'}</button></article>`).join('') || '<p style="grid-column:1/-1">لا توجد تطبيقات هنا بعد</p>';
-  $('#cats').innerHTML = cats.map(([e, n]) => `<button data-cat="${n}" class="${cat === n ? 'on' : ''}"><b>${e}</b>${n}</button>`).join('');
-  $('#nav').innerHTML = tabs.map(([e, n], i) => `<button data-tab="${i}" class="${tab === i ? 'on' : ''}"><b>${e}</b>${n}</button>`).join('');
+const cfg = window.NEXORA_CONFIG || {};
+const db = window.supabase && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY
+  ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+const cats = [['🎮','الألعاب','games'],['🛠','الأدوات','tools'],['🎓','التعليم','apps'],['💬','التواصل','apps'],['▦','المزيد','all']];
+const tabs = [['⌂','الرئيسية'],['▦','التصنيفات'],['⤓','تحميلاتي'],['♡','المفضلة'],['☰','المزيد']];
+let apps=[],tab=0,cat='',byRating=false,loading=true,authMode='login',session=null;
+const fav=new Set(JSON.parse(localStorage.getItem('nexora_favs')||'[]'));
+const got=new Set(JSON.parse(localStorage.getItem('nexora_downloads')||'[]'));
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function show(html){const d=$('#box');d.innerHTML=html+'<br><br><button class="go" data-close>إغلاق</button>';d.querySelector('[data-close]').onclick=()=>d.close();d.showModal();}
+function message(s){show('<p>'+esc(s)+'</p>');}
+function icon(a){return a.icon_url?'<img src="'+esc(a.icon_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:18px">':esc(a.icon||'✦');}
+function filtered(){
+ const text=$('#q').value.trim().toLowerCase();
+ return apps.filter(a=>(!text||(a.name+' '+(a.description||'')+' '+(a.developer||'')).toLowerCase().includes(text))&&(!cat||cat==='all'||a.category===cat)&& (tab!==2||got.has(a.id))&&(tab!==3||fav.has(a.id)));
 }
-
-document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-get],[data-fav],[data-cat],[data-tab],[data-msg],[data-app]');
-  if (!t) return;
-  const d = t.dataset;
-  if (d.msg) return show(d.msg);
-  if (d.get) { got.add(+d.get); show('هذه معاينة: يبدأ تنزيل APK الحقيقي بعد ربط الواجهة بالخادم.'); }
-  else if (d.fav) { const i = +d.fav; fav.has(i) ? fav.delete(i) : fav.add(i); }
-  else if (d.cat) { if (d.cat === 'المزيد') return show('<button class="go" data-cat="الأمن">الأمن والحماية</button>'); cat = cat === d.cat ? '' : d.cat; tab = 0; $('#box').close(); }
-  else if (d.tab) { tab = +d.tab; cat = ''; $('#q').value = ''; scrollTo(0, 0); if (tab === 4) { tab = 0; show('حقوق المنصة: Ali Khalid Al-Mamouri<br>يحتفظ كل مطور بحقوق تطبيقه.'); } if (tab === 1) $('#top').scrollIntoView(); }
-  else { const a = apps[+d.app]; return show(`<div class="ic" style="background:${a[3]}">${a[2]}</div><h2>${a[0]}</h2><p>${a[1]}<br>${a[4]} · ★ ${a[5]} · ${a[6]} تحميل</p>`); }
-  draw();
+function draw(){
+ const list=filtered();if(byRating)list.sort((a,b)=>(b.rating||0)-(a.rating||0));
+ $('#top').hidden=tab>1||!!$('#q').value.trim();
+ $('#title').textContent=$('#q').value.trim()?'نتائج البحث':tab===2?'تحميلاتي':tab===3?'المفضلة':tab===1?'تصفح التصنيفات':'🔥 أحدث التطبيقات';
+ $('#list').innerHTML=loading?'<p style="grid-column:1/-1;text-align:center;color:var(--m);padding:28px">جاري تحميل التطبيقات...</p>':list.map(a=>`<article class="card" data-app="${esc(a.id)}">
+ <button class="fav ${fav.has(a.id)?'on':''}" data-fav="${esc(a.id)}" aria-label="المفضلة">♥</button>
+ <div class="ic" style="background:#102d55">${icon(a)}</div><h3>${esc(a.name)}</h3><p>${esc(a.description||'تطبيق متاح على NEXORA STORE')}</p>
+ <div class="meta"><i>★</i> ${Number(a.rating||0).toFixed(1)} &nbsp; ⤓ ${Number(a.downloads||0).toLocaleString('en-US')}</div>
+ <button class="get" data-get="${esc(a.id)}">التفاصيل</button></article>`).join('')||'<p style="grid-column:1/-1;text-align:center;color:var(--m);padding:28px">لا توجد تطبيقات منشورة في هذا القسم حالياً.</p>';
+ $('#cats').innerHTML=cats.map(([e,n,id])=>`<button data-cat="${id}" class="${cat===id?'on':''}"><b>${e}</b>${n}</button>`).join('');
+ $('#nav').innerHTML=tabs.map(([e,n],i)=>`<button data-tab="${i}" class="${tab===i?'on':''}"><b>${e}</b>${n}</button>`).join('');
+}
+async function loadApps(){
+ if(!db){loading=false;draw();return;}
+ const {data,error}=await db.from('nexora_apps').select('id,name,developer,description,category,version,downloads,icon_url,download_url,status,created_at').eq('status','published').order('created_at',{ascending:false}).limit(100);
+ loading=false;
+ if(error){console.error(error);apps=[];$('#title').textContent='تعذر تحميل المتجر';draw();return;}
+ apps=data||[];draw();
+}
+function details(id){
+ const a=apps.find(x=>x.id===id);if(!a)return;
+ const safeUrl=typeof a.download_url==='string'&&/^https:\/\//i.test(a.download_url)?a.download_url:'';
+ const html='<div class="ic" style="background:#102d55;margin:auto">'+icon(a)+'</div><h2>'+esc(a.name)+'</h2><p>'+esc(a.description||'لا يوجد وصف حالياً')+'</p><p>المطور: '+esc(a.developer||'مطور مستقل')+'<br>الإصدار: '+esc(a.version||'—')+'<br>التنزيلات: '+Number(a.downloads||0).toLocaleString('en-US')+'</p>'+
+ (safeUrl?'<a class="go" style="display:inline-block;color:white;text-decoration:none" href="'+esc(safeUrl)+'" target="_blank" rel="noopener">تنزيل التطبيق ⤓</a>':'<p style="color:#ffc933">رابط التنزيل غير متوفر حالياً.</p>');
+ show(html);
+ if(safeUrl){const d=$('#box');const btn=d.querySelector('a');btn.addEventListener('click',()=>{got.add(id);localStorage.setItem('nexora_downloads',JSON.stringify([...got]));});}
+}
+function authDialog(mode){
+ authMode=mode;
+ show('<h2>'+(mode==='login'?'تسجيل الدخول':'إنشاء حساب مطوّر')+'</h2><p>استخدم بريدك الإلكتروني وكلمة المرور.</p><input id="authEmail" type="email" placeholder="البريد الإلكتروني" style="width:100%;margin-top:12px;padding:12px;background:#071226;border:1px solid var(--l);border-radius:12px"><input id="authPass" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" style="width:100%;margin-top:10px;padding:12px;background:#071226;border:1px solid var(--l);border-radius:12px"><button class="go" id="authGo">متابعة</button><p id="authMsg" style="margin-top:10px"></p><button id="authSwitch" style="color:var(--cy);margin-top:8px">'+(mode==='login'?'إنشاء حساب جديد':'لدي حساب، تسجيل الدخول')+'</button>');
+ $('#authGo').onclick=async()=>{
+  if(!db){$('#authMsg').textContent='اتصال Supabase غير مضبوط.';return;}
+  const email=$('#authEmail').value.trim(),password=$('#authPass').value;
+  if(!email||password.length<6){$('#authMsg').textContent='تحقق من البريد وكلمة المرور.';return;}
+  const r=authMode==='login'?await db.auth.signInWithPassword({email,password}):await db.auth.signUp({email,password});
+  $('#authMsg').textContent=r.error?r.error.message:(authMode==='login'?'تم تسجيل الدخول.':'تم إنشاء الحساب، تحقق من بريدك إذا طُلب ذلك.');
+  if(!r.error&&authMode==='login'){session=r.data.session;$('#box').close();updateAccount();}
+ };
+ $('#authSwitch').onclick=()=>authDialog(authMode==='login'?'signup':'login');
+}
+function updateAccount(){const b=document.querySelector('header button[aria-label="الحساب"]');if(b)b.textContent=session?'✓':'👤';}
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('[data-get],[data-fav],[data-cat],[data-tab],[data-msg],[data-app],[data-close]');
+ if(!t)return;const d=t.dataset;
+ if(d.close){$('#box').close();return;}
+ if(d.msg){message(d.msg);return;}
+ if(d.get||d.app){details(d.get||d.app);return;}
+ if(d.fav){fav.has(d.fav)?fav.delete(d.fav):fav.add(d.fav);localStorage.setItem('nexora_favs',JSON.stringify([...fav]));draw();return;}
+ if(d.cat){cat=cat===d.cat?'':d.cat;tab=0;draw();return;}
+ if(d.tab){tab=Number(d.tab);cat='';$('#q').value='';if(tab===4){tab=0;message('NEXORA STORE — منصة التطبيقات والألعاب.');return;}if(tab===1)$('#top').scrollIntoView({behavior:'smooth'});draw();}
 });
-$('#q').oninput = draw;
-$('#sort').onclick = () => { byRating = !byRating; draw(); show(byRating ? 'الترتيب: الأعلى تقييماً' : 'الترتيب: الأحدث'); };
-$('#start').onclick = () => $('#title').scrollIntoView({ behavior: 'smooth' });
-draw();
-</script>
-</body>
+$('#q').oninput=draw;
+$('#sort').onclick=()=>{byRating=!byRating;draw();};
+$('#start').onclick=()=>$('#title').scrollIntoView({behavior:'smooth'});
+document.querySelector('header button[aria-label="الحساب"]').onclick=()=>session?message('أنت مسجل الدخول بالفعل.'):authDialog('login');
+document.querySelector('header button[aria-label="الإشعارات"]').onclick=()=>message('لا توجد إشعارات جديدة.');
+if(db)db.auth.getSession().then(({data})=>{session=data.session;updateAccount();});
+loadApps();
+</script></body>
 </html>
