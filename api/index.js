@@ -63,7 +63,7 @@ async function githubRepositoriesFor(profile,client){
   if(error)throw error;
   const meta=user?.app_metadata||{};
   const installationId=clean(meta.github_app_installation_id);
-  if(!/^\\d+$/.test(installationId))throw Object.assign(Error('اربط تطبيق GitHub أولاً'),{status:409});
+  if(!/^\d+$/.test(installationId))throw Object.assign(Error('اربط تطبيق GitHub أولاً'),{status:409});
   const jwt=githubAppJwt();
   const installation=await githubRequest('/app/installations/'+installationId,jwt);
   const account=installation.account||{};
