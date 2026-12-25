@@ -53,7 +53,7 @@ main,footer{width:100%;max-width:1100px}img{max-width:100%}
 <script>
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
-const API_BASE = 'https://imperial-towers-taupe.vercel.app';
+const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
 let sb, me, cats, settings = {};
 const $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
