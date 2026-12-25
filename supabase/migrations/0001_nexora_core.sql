@@ -96,7 +96,8 @@ begin
   on conflict(id) do nothing;
   return new;
 end;
-$$;
+$;
+revoke all on function public.nexora_create_profile() from public, anon, authenticated;
 
 drop trigger if exists nexora_on_auth_user_created on auth.users;
 create trigger nexora_on_auth_user_created after insert on auth.users
