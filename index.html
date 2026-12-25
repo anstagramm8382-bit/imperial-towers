@@ -1009,6 +1009,34 @@ const pages = {
       d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${(a.nexora_app_versions || []).map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
       d.append(btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
         btn('إيقاف التطبيق', async () => { if (confirm('إيقاف التطبيق وإخفاؤه من المتجر؟')) { await api('delete_app', { id: a.id }); render(); } }));
+      const updateInput=document.createElement('input');
+      updateInput.type='file'; updateInput.accept='.apk,application/vnd.android.package-archive'; updateInput.hidden=true;
+      updateInput.onchange=()=>run(async()=>{
+        const file=updateInput.files?.[0]; if(!file)return;
+        if(!/\\.apk$/i.test(file.name)||file.size<100||file.size>500*1024*1024)throw new Error('اختر ملف APK صالحاً بحجم لا يتجاوز 500 ميغابايت.');
+        const updateButton=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('رفع تحديث'));
+        if(updateButton){updateButton.disabled=true;updateButton.textContent='جارٍ رفع التحديث…';}
+        try{
+          const {key}=await api('upload_url',{size:file.size,type:'application/vnd.android.package-archive'});
+          const session=(await sb.auth.getSession()).data.session;
+          const {upload}=await import('https://esm.sh/@vercel/blob@3/client');
+          const blob=await upload(key,file,{access:'public',contentType:'application/vnd.android.package-archive',multipart:true,handleUploadUrl:API_BASE+'/api?a=blob_upload',headers:{authorization:'Bearer '+(session?.access_token||'')}});
+          const info=await api('inspect',{key:blob.url});
+          const currentVersions=(a.nexora_app_versions||[]).filter(v=>v.status==='approved');
+          const currentCode=Math.max(0,...currentVersions.map(v=>Number(v.version_code)||0));
+          if(info.package!==a.package_name)throw new Error('اسم الحزمة مختلف عن التطبيق الأصلي.');
+          if(Number(info.code)<=currentCode)throw new Error('رقم البناء يجب أن يكون أكبر من '+currentCode+'.');
+          const notes=prompt('اكتب ملخص التحديث (اختياري):','');
+          if(notes===null)return;
+          const result=await api('submit_version',{app_id:a.id,key:blob.url,release_notes:notes});
+          alert('تم نشر التحديث بنجاح: '+result.version+' · Build '+result.version_code);
+          render();
+        }finally{if(updateButton){updateButton.disabled=false;updateButton.textContent='رفع تحديث جديد';}}
+      });
+      d.append(updateInput);
+      d.append(btn('رفع تحديث جديد',async()=>updateInput.click()),' ',
+        btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
+        btn('إيقاف التطبيق', async () => { if (confirm('إيقاف التطبيق وإخفاؤه من المتجر؟')) { await api('delete_app', { id: a.id }); render(); } }));
       view.append(d);
     }
   },
