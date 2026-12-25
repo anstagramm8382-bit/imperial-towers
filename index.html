@@ -162,7 +162,8 @@ const pages = {
   }
 };
 function render() {
-  if (!me) return login();
+  // Public storefront pages must remain available without an account.
+  // Authentication is requested only by pages/actions that need an account.
   const [page, id] = location.hash.slice(1).split('/');
   if (settings.maintenance && page !== 'account' && !['super_admin','admin','moderator'].includes(me?.role)) return view.textContent = 'المتجر في وضع الصيانة، نعود قريباً.';
   run(async () => { view.textContent = 'جار التحميل…'; await (Object.hasOwn(pages, page) ? pages[page] : pages.home)(id); });
@@ -232,8 +233,8 @@ async function start() {
   const nav = document.querySelector('a[href="#admin"]');
   nav.hidden = !['super_admin', 'admin', 'moderator'].includes(me?.role);
   onhashchange = render;
-  if (!me) login();
-  else render();
+  // Always render the public home page; the account page opens login when needed.
+  render();
 }
 run(start);
 
