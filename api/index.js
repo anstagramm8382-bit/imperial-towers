@@ -52,8 +52,8 @@ async function actor(req){
   if(error)throw error;p=updated;
  }
  // Promote only the verified owner email; never trust user-editable metadata for roles.
- if(isStoreOwner && (p.role!=='super_admin'||p.display_name!=='Ali')){
-  const {data:updated,error}=await db.from('nexora_profiles').update({role:'super_admin',display_name:'Ali',status:'active'}).eq('id',data.user.id).select('*').single();
+ if(isStoreOwner && (p.role!=='super_admin'||p.status!=='active')){
+  const {data:updated,error}=await db.from('nexora_profiles').update({role:'super_admin',status:'active'}).eq('id',data.user.id).select('*').single();
   if(error)throw error;p=updated;
  }
  return {user:data.user,profile:p};
@@ -101,6 +101,14 @@ module.exports=async function(req,res){
    await client.from('nexora_download_events').insert({app_id:app.id,version_id:v.id,ip_hash:hash});
    await client.from('nexora_apps').update({download_count:Number(app.download_count||0)+1,downloads:Number(app.downloads||0)+1}).eq('id',app.id);
    return send(res,200,{url:await signed(v.object_key)});
+  }
+  if(a==='profile_update'){
+   const display=clean(b.display_name);
+   if(display.length<2||display.length>80)return send(res,400,{error:'الاسم يجب أن يكون بين حرفين و80 حرفاً'});
+   const {data:updated,error}=await client.from('nexora_profiles').update({display_name:display}).eq('id',p.id).select('*').single();
+   if(error)throw error;
+   await audit(p,'update_profile',p.id,{display_name:display});
+   return send(res,200,{ok:true,profile:updated});
   }
   if(a==='become_developer'){if(p.role!=='user')return send(res,400,{error:'الحساب لا يحتاج تفعيل مطور'});const {error}=await client.from('nexora_profiles').update({role:'developer'}).eq('id',p.id);if(error)throw error;await audit(p,'become_developer',p.id);return send(res,200,{ok:true});}
   if(a==='upload_url'||a==='image_url'){
