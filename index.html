@@ -807,8 +807,8 @@ const pages = {
           ? (result.selected ? "المشروع المحفوظ: " + result.selected.full_name : "اختر المستودع الذي تريد ربطه بالمتجر.")
           : "لم يعثر GitHub على مستودعات لهذا التوكن.";
       } catch (error) {
-        githubStatusNode.textContent = "تعذر تحميل المشاريع.";
-        githubFeedback.textContent = error.message || "تحقق من التوكن وصلاحياته.";
+        githubStatusNode.textContent = "توكن GitHub محفوظ، لكن تعذر تحميل قائمة المشاريع.";
+        githubFeedback.textContent = (error.message || "تعذر تحميل المشاريع.") + " التوكن لم يُحذف؛ اضغط «تحديث قائمة المشاريع» للمحاولة مجدداً.";
       } finally { githubRefresh.disabled = false; }
     }
     try {
@@ -832,12 +832,13 @@ const pages = {
       try {
         const result = await api("github_save_token", {token});
         githubTokenInput.value = "";
-        githubStatusNode.textContent = "تم ربط GitHub: @" + result.account;
-        githubButton.textContent = "تحديث / تغيير التوكن";
+        githubStatusNode.textContent = "تم حفظ وربط GitHub بنجاح: @" + result.account;
+        githubButton.textContent = "تغيير التوكن";
         githubRefresh.hidden = false;
+        githubFeedback.textContent = "التوكن محفوظ بشكل مشفّر بحسابك. جارٍ تحميل قائمة المشاريع…";
         await loadGithubRepositories();
       } catch (error) {
-        githubFeedback.textContent = error.message || "تعذر حفظ التوكن.";
+        githubFeedback.textContent = error.message || "تعذر فحص التوكن أو حفظه.";
       } finally { githubButton.disabled = false; }
     });
     githubRefresh.onclick = () => run(loadGithubRepositories);
