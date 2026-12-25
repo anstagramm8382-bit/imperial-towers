@@ -233,6 +233,49 @@ header{display:flex;gap:14px;align-items:center}
 @media(max-width:759px){#view .apps{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}#view .apps>.tile{min-height:195px;padding:12px!important;border-radius:18px!important}#view .apps>.tile .ic{width:62px!important;height:62px!important;min-width:62px;border-radius:17px!important}#view .apps>.tile b{font-size:13px!important}#view .apps>.tile em{font-size:11px!important;min-height:36px}#view .admin-list{grid-template-columns:1fr!important}}
 @media(max-width:370px){#view .apps{gap:8px!important}#view .apps>.tile{padding:10px!important;min-height:180px!important}}
 
+
+/* Executive dashboard refinement — premium graphite, midnight blue and champagne */
+.admin-shell{grid-template-columns:260px minmax(0,1fr);gap:24px;max-width:1500px;margin:0 auto}
+.admin-side{background:linear-gradient(165deg,#121f31 0%,#0a1220 100%);border:1px solid rgba(198,169,111,.2);box-shadow:0 24px 70px #0006;border-radius:26px;padding:20px}
+.admin-brand{padding:8px 4px 22px;border-color:rgba(198,169,111,.2)}
+.admin-mark{background:linear-gradient(145deg,#d6bd82,#92713c);color:#111827;box-shadow:0 10px 30px #b7954c30}
+.admin-brand small{color:#c8b17c;letter-spacing:2px}
+.admin-nav{gap:8px}
+.admin-nav button{min-height:49px;border-radius:14px;color:#a9b7ca}
+.admin-nav button.active{background:linear-gradient(105deg,#9d7b43,#d4b879);border-color:#e4ca91;color:#101827;box-shadow:0 10px 28px #b28c4a2b}
+.admin-heading{padding:24px 28px;border:1px solid rgba(198,169,111,.2);background:linear-gradient(115deg,#14243a 0%,#101a2a 58%,#182438 100%);border-radius:25px;box-shadow:0 18px 48px #0003}
+.admin-eyebrow{display:block;color:#d5b978;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:8px}
+.admin-heading h1{font-size:clamp(26px,3vw,38px);letter-spacing:-1px}
+.admin-heading p{font-size:13px;color:#a6b4c8}
+.admin-user{border-color:rgba(212,185,120,.25);background:#0c1727}
+.admin-avatar{background:linear-gradient(145deg,#d6bd82,#92713c);color:#101827}
+.admin-welcome{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 30px;margin:0 0 18px;border-radius:24px;border:1px solid rgba(216,190,132,.32);background:radial-gradient(ellipse at 12% 50%,#8f713b30,transparent 42%),linear-gradient(115deg,#1a2b41,#101b2b 70%,#1a2638);box-shadow:0 18px 50px #0003;overflow:hidden}
+.admin-welcome h2{margin:0;font-size:clamp(21px,2.4vw,30px);color:#f5f0e5}
+.admin-welcome p{margin:8px 0 0;color:#aebbd0;font-size:13px}
+.admin-welcome-mark{width:88px;height:88px;flex:none;border:1px solid #d4b87970;border-radius:26px;display:grid;place-content:center;text-align:center;color:#e2c98f;font-size:32px;font-weight:900;box-shadow:inset 0 0 35px #d4b87912,0 12px 30px #0003;transform:rotate(-5deg)}
+.admin-welcome-mark span{font-size:8px;letter-spacing:2px;color:#aebbd0}
+.admin-stats-rich{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 16px}
+.admin-stat-rich{min-height:158px;padding:18px 19px;background:linear-gradient(145deg,#17273b,#101a2a 72%);border-color:rgba(152,174,203,.15);box-shadow:0 14px 34px #0003}
+.admin-stat-rich:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--metric,#d4b879),transparent);opacity:.9}
+.admin-stat-rich:after{width:135px;height:135px;left:-48px;top:auto;bottom:-80px;background:var(--metric,#d4b879);opacity:.06}
+.admin-stat-top{display:flex;align-items:center;gap:10px}
+.admin-stat-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--metric,#d4b879) 16%,transparent);color:var(--metric,#d4b879);font-size:18px}
+.admin-stat-rich small{font-size:12px;color:#b4c0d1}
+.admin-stat-rich strong{font-size:clamp(28px,3vw,36px);margin:10px 0 3px;color:#f5f6fa;line-height:1.25}
+.admin-stat-rich>span{font-size:11px;color:#8fa1b8}
+.admin-stat-rich.blue{--metric:#7aaeff}.admin-stat-rich.cyan{--metric:#63d2d2}.admin-stat-rich.gold{--metric:#d7b875}.admin-stat-rich.violet{--metric:#b4a0ff}.admin-stat-rich.rose{--metric:#ef91a0}
+.admin-insight-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.admin-insight-strip>div{padding:16px 19px;border:1px solid rgba(198,169,111,.17);border-radius:18px;background:linear-gradient(145deg,#121f31,#0d1726);min-width:0}
+.admin-insight-strip small,.admin-insight-strip span{display:block;color:#94a6bd;font-size:11px}
+.admin-insight-strip strong{display:block;color:#e4c98e;font-size:25px;margin:4px 0}
+.admin-panel{border-radius:24px;border-color:rgba(198,169,111,.18);background:linear-gradient(145deg,rgba(17,29,46,.98),rgba(10,18,30,.98));box-shadow:0 20px 55px #0003}
+.admin-panel-head h2{font-size:20px}
+.admin-row{border-color:#293b52;background:linear-gradient(145deg,#17273b,#101a29);border-radius:17px}
+.admin-actions button{border-radius:11px}
+@media(max-width:1100px){.admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.admin-shell{grid-template-columns:1fr}.admin-side{padding:14px}.admin-nav{display:flex;overflow:auto}.admin-nav button{flex:0 0 auto}.admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.admin-heading{padding:18px;gap:12px}.admin-welcome{padding:19px;border-radius:20px}.admin-welcome-mark{width:64px;height:64px;border-radius:20px;font-size:25px}.admin-stats-rich{gap:9px}.admin-stat-rich{min-height:135px;padding:13px}.admin-stat-rich strong{font-size:26px}.admin-insight-strip{grid-template-columns:1fr;gap:8px}.admin-insight-strip>div{padding:13px 15px}.admin-nav{gap:6px}.admin-nav button{font-size:12px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
@@ -337,10 +380,25 @@ const pages = {
   async admin() {
     if (!me || !['super_admin','admin','moderator'].includes(me.role)) return view.textContent='غير مصرح';
     const count=async(t,f)=>{let r=sb.from(t).select('id',{count:'exact',head:true});if(f)r=f(r);const x=await r;return x.count??0;};
-    const [apps,published,pending,users]=await Promise.all([
+    const week = new Date(Date.now()-7*864e5).toISOString();
+    const [apps,published,pending,users,reports,reviews,categories,newUsers,appRows]=await Promise.all([
       count('nexora_apps'),count('nexora_apps',r=>r.eq('is_published',true)),
-      count('nexora_app_versions',r=>r.eq('status','pending')),count('nexora_profiles')
+      count('nexora_app_versions',r=>r.eq('status','pending')),count('nexora_profiles'),
+      count('nexora_reports'),count('nexora_reviews'),count('nexora_categories'),
+      count('nexora_profiles',r=>r.gte('created_at',week)),
+      q(sb.from('nexora_apps').select('download_count').limit(1000))
     ]);
+    const downloads=appRows.reduce((sum,a)=>sum+Number(a.download_count||0),0);
+    const metrics=[
+      ['▣','إجمالي التطبيقات',apps,'كل التطبيقات المسجلة','blue'],
+      ['⬡','التطبيقات المنشورة',published,'متاحة للمستخدمين','cyan'],
+      ['◷','بانتظار المراجعة',pending,'تحتاج قرار الإدارة','gold'],
+      ['♙','إجمالي المستخدمين',users,'الحسابات المسجلة','violet'],
+      ['⇩','إجمالي التحميلات',downloads.toLocaleString('en-US'),'مجموع التحميلات المسجلة','cyan'],
+      ['⚑','البلاغات',reports,'بلاغات المستخدمين','rose'],
+      ['★','التقييمات',reviews,'تقييمات التطبيقات','gold'],
+      ['✚','التصنيفات',categories,'تصنيفات المتجر','violet']
+    ];
     const tabs=[
       ['overview','◈','نظرة عامة'],['review','◷','مراجعة التطبيقات'],
       ['apps','▣','إدارة التطبيقات'],['users','♙','المستخدمون'],
@@ -352,13 +410,12 @@ const pages = {
         <div class="admin-nav" id="admin-nav">${tabs.map(([id,ico,label])=>`<button type="button" data-admin-tab="${id}" class="${id==='overview'?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</div>
       </aside>
       <section class="admin-main">
-        <div class="admin-heading"><div><h1>مركز التحكم</h1><p>إدارة المتجر ومتابعة الأداء من مكان واحد.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">${esc(me.role)}</small></span></div></div>
-        <div class="admin-stats">
-          <div class="admin-stat"><small>إجمالي التطبيقات</small><strong>${apps}</strong><span>كل التطبيقات المسجلة</span></div>
-          <div class="admin-stat"><small>التطبيقات المنشورة</small><strong>${published}</strong><span>متاحة للتحميل</span></div>
-          <div class="admin-stat"><small>بانتظار المراجعة</small><strong>${pending}</strong><span>تحتاج قرار الإدارة</span></div>
-          <div class="admin-stat"><small>المستخدمون</small><strong>${users}</strong><span>الحسابات المسجلة</span></div>
+        <div class="admin-heading"><div><span class="admin-eyebrow">IRAQ STORE / ADMINISTRATION</span><h1>مركز التحكم</h1><p>لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">مدير النظام · ${esc(me.role)}</small></span></div></div>
+        <section class="admin-welcome"><div><span class="admin-eyebrow">لوحة القيادة الرئيسية</span><h2>أهلاً بك، ${esc(me.display_name||'مدير المتجر')}</h2><p>تابع حالة المتجر واتخذ قرارات الإدارة من مساحة عمل واحدة.</p></div><div class="admin-welcome-mark">IS<span>CONTROL</span></div></section>
+        <div class="admin-stats admin-stats-rich">
+          ${metrics.map(([ico,label,value,note,tone])=>`<article class="admin-stat admin-stat-rich ${tone}"><div class="admin-stat-top"><span class="admin-stat-icon">${ico}</span><small>${label}</small></div><strong>${value}</strong><span>${note}</span></article>`).join('')}
         </div>
+        <section class="admin-insight-strip"><div><small>مستخدمون جدد خلال 7 أيام</small><strong>${newUsers}</strong><span>حساب جديد خلال الأسبوع</span></div><div><small>نسبة التطبيقات المنشورة</small><strong>${apps?Math.round(published/apps*100):0}%</strong><span>من إجمالي التطبيقات المسجلة</span></div><div><small>حالة حساب الإدارة</small><strong>نشط</strong><span>صلاحيات إدارة المتجر</span></div></section>
         <div id="admin-content" class="admin-panel"></div>
       </section>
     </div>`;
