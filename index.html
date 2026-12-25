@@ -159,6 +159,7 @@ $('#q').oninput=draw;
 $('#sort').onclick=()=>{byRating=!byRating;draw();};
 $('#start').onclick=()=>$('#title').scrollIntoView({behavior:'smooth'});
 document.querySelector('header button[aria-label="الحساب"]').onclick=()=>session?message('أنت مسجل الدخول بالفعل.'):authDialog('login');
+document.querySelector('header button[data-msg]').onclick=()=>authDialog('signup');
 document.querySelector('header button[aria-label="الإشعارات"]').onclick=()=>message('لا توجد إشعارات جديدة.');
 if(db)db.auth.getSession().then(({data})=>{session=data.session;updateAccount();});
 loadApps();
