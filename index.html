@@ -127,7 +127,7 @@ const pages = {
   async admin() {
     if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return view.textContent = 'غير مصرح';
     const count = async (t, f) => { let r = sb.from(t).select('id', { count: 'exact', head: true }); if (f) r = f(r); const x = await r; return x.count ?? '—'; };
-    view.innerHTML = `<p>التطبيقات ${await count('nexora_apps')} · المنشورة ${await count('apps', r => r.eq('is_published', true))} · المعلقة ${await count('app_versions', r => r.eq('status', 'pending'))} · المستخدمون ${await count('nexora_profiles')}</p>`;
+    view.innerHTML = `<p>التطبيقات ${await count('nexora_apps')} · المنشورة ${await count('nexora_apps', r => r.eq('is_published', true))} · المعلقة ${await count('app_versions', r => r.eq('status', 'pending'))} · المستخدمون ${await count('nexora_profiles')}</p>`;
     const section = (title) => { const h = document.createElement('h3'); h.textContent = title; view.append(h); };
     const row = (text, ...buttons) => { const d = document.createElement('div'); d.className = 'card'; d.textContent = text; d.append(document.createElement('br'), ...buttons); view.append(d); };
     const act = (label, a, body) => btn(label, async () => { await api(a, body); render(); });
@@ -321,9 +321,9 @@ extend('admin', async () => {
   const rejected = (await sb.from('nexora_app_versions').select('id', { count: 'exact', head: true }).eq('status', 'rejected')).count ?? '—';
   const apps = await q(sb.from('nexora_apps').select('download_count').limit(1000));
   const rows = [
-    ['المطورون', await count('profiles', r => r.eq('role', 'developer'))],
-    ['مستخدمون جدد (7 أيام)', await count('profiles', r => r.gte('created_at', week))],
-    ['تطبيقات جديدة (7 أيام)', await count('apps', r => r.gte('created_at', week))],
+    ['المطورون', await count('nexora_profiles', r => r.eq('role', 'developer'))],
+    ['مستخدمون جدد (7 أيام)', await count('nexora_profiles', r => r.gte('created_at', week))],
+    ['تطبيقات جديدة (7 أيام)', await count('nexora_apps', r => r.gte('created_at', week))],
     ['إصدارات مرفوضة', rejected],
     ['البلاغات', await count('nexora_reports')],
     ['التقييمات', (await sb.from('nexora_reviews').select('app_id', { count: 'exact', head: true })).count ?? '—'],
