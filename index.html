@@ -691,7 +691,7 @@ const pages = {
     const [apps,published,pending,users,reports,reviews,categories,newUsers,appRows]=await Promise.all([
       count('nexora_apps'),count('nexora_apps',r=>r.eq('is_published',true)),
       count('nexora_app_versions',r=>r.eq('status','pending')),count('nexora_profiles'),
-      count('nexora_reports'),count('nexora_reviews'),count('nexora_categories'),
+      count('nexora_reports'),api('review_count',{}).then(x=>x.count),count('nexora_categories'),
       count('nexora_profiles',r=>r.gte('created_at',week)),
       q(sb.from('nexora_apps').select('download_count').limit(1000))
     ]);
@@ -1060,7 +1060,7 @@ extend('admin', async () => {
     ['تطبيقات جديدة (7 أيام)', await count('nexora_apps', r => r.gte('created_at', week))],
     ['إصدارات مرفوضة', rejected],
     ['البلاغات', await count('nexora_reports')],
-    ['التقييمات', (await sb.from('nexora_reviews').select('app_id', { count: 'exact', head: true })).count ?? '—'],
+    ['التقييمات', (await api('review_count',{})).count ?? '—'],
     ['التحميلات', apps.reduce((n, a) => n + a.download_count, 0)]
   ];
   const box = el('div', ''); box.className = 'grid';
@@ -1087,7 +1087,7 @@ let scoresPromise = null;
 async function loadScores() {
   if (scoresPromise) return scoresPromise;
   scoresPromise = (async () => {
-    const rows = await q(sb.from('nexora_reviews').select('app_id,rating').limit(1000));
+    const rows = (await api('review_list',{})).rows;
     scores = {};
     for (const r of rows) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.rating; s.n++; }
     document.querySelectorAll('[data-rating-app]').forEach(node => {
@@ -1121,7 +1121,7 @@ $('#find').oninput = e => { if (location.hash && !location.hash.startsWith('#cat
 pages.app = async id => {
   turn++;
   const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single()), v = latest(a);
-  const list = await q(sb.from('nexora_reviews').select('rating,body').eq('app_id', id).limit(1000));
+  const list = (await api('review_list',{app_id:id})).rows;
   const size = v ? (v.size_bytes / 1048576).toFixed(1) + ' MB' : '—', date = d => new Date(d).toLocaleDateString('ar');
   view.innerHTML = `<div class="top">${icon(a)}<div><h1>${esc(a.name)}</h1><p>${esc(a.developer_name)}</p></div></div>
     <div class="facts"><span><b>${stars(a.id)}</b>${list.length} تقييم</span><span><b>${a.download_count}</b>تحميل</span><span><b dir="ltr">${size}</b>الحجم</span></div>
