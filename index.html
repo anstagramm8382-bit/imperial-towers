@@ -22,7 +22,25 @@ dialog{background:var(--s);color:var(--t);border:1px solid var(--l);border-radiu
 main,footer{width:100%;max-width:1100px}img{max-width:100%}
 .apps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.apps .tile{flex-direction:column;align-items:center;text-align:center}.apps .tile>span{width:100%}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px;margin-bottom:14px;border-radius:20px;border:1px solid #1e4a99;background:linear-gradient(120deg,#06102a,#0a3f9e)}.banner img{width:clamp(80px,28vw,170px)}
-.login{max-width:360px;margin:6vh auto;text-align:center}.login img{width:110px;margin:auto}
+.login{width:min(100% - 28px,460px);margin:clamp(28px,7vh,76px) auto 36px;text-align:right;position:relative;isolation:isolate}
+.auth-shell{position:relative;overflow:hidden;padding:30px clamp(20px,5vw,38px);border:1px solid #263c61;border-radius:30px;background:radial-gradient(ellipse at 85% 0%,#123d73 0,transparent 46%),linear-gradient(155deg,#111e36 0%,#091326 68%,#08101f 100%);box-shadow:0 24px 80px #0008}
+.auth-shell:before{content:"";position:absolute;width:210px;height:210px;border:1px solid #168cff35;border-radius:50%;top:-130px;left:-70px;box-shadow:0 0 0 24px #168cff0a,0 0 0 48px #168cff08;pointer-events:none}
+.auth-brand{display:flex;align-items:center;gap:14px;margin-bottom:25px;position:relative}
+.auth-brand img{width:66px;height:66px;margin:0;filter:drop-shadow(0 8px 18px #078bff55)}
+.auth-brand small{display:block;color:#8fb4e7;font-size:12px;letter-spacing:2px;direction:ltr;text-align:right}
+.auth-brand h1{font-size:22px;line-height:1.4;margin:3px 0 0}
+.auth-title{font-size:25px;margin:10px 0 5px;font-weight:700}
+.auth-sub{color:#aabbd4;margin:0 0 23px;font-size:14px}
+.login label{display:grid;gap:8px;margin:15px 0;color:#dce8fa;font-size:14px;font-weight:700}
+.login input{width:100%;height:53px;margin:0;border-radius:15px;padding:0 16px;background:#070f20;border:1px solid #2b4267;outline:none;direction:ltr;text-align:left;transition:border .2s,box-shadow .2s}
+.login input:focus{border-color:#168cff;box-shadow:0 0 0 4px #168cff20}
+.login input::placeholder{color:#657894}
+.auth-submit{width:100%;height:54px;margin:20px 0 14px;border-radius:16px;background:linear-gradient(110deg,#0879ef,#13a9e9);font-weight:700;font-size:16px;box-shadow:0 10px 26px #0879ef35}
+.auth-submit:disabled{opacity:.65}
+.auth-switch{display:block;text-align:center;padding:10px;color:#8fc5ff;font-size:14px}
+.auth-note{margin:18px 0 0;padding-top:15px;border-top:1px solid #ffffff12;color:#8295b2;text-align:center;font-size:12px}
+.auth-error{display:none;margin:12px 0;padding:12px 14px;border:1px solid #ef646455;border-radius:13px;background:#ef444414;color:#ffb4b4;font-size:13px}
+@media(max-width:380px){.auth-shell{padding:24px 18px;border-radius:24px}.auth-brand h1{font-size:19px}.auth-title{font-size:22px}}
 .out nav a[href="#admin"]{display:none}
 @media(min-width:800px){nav{max-width:600px;margin:0 auto 12px;border:1px solid var(--l);border-radius:99px}#find{flex:1 1 300px}}
 @media(max-width:360px){body{font-size:14px}.shots img{height:240px}}
@@ -188,37 +206,53 @@ function ask(title, fields) {
 }
 // Email + password authentication (no OTP).
 function login(mode = 'login') {
-  view.innerHTML = `<form class="login">
-    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect x='4' y='4' width='192' height='192' rx='46' fill='%2304102b' stroke='%230A84FF' stroke-width='5'/%3E%3Cpath d='M45 158V55q0-14 16-13M150 45v95M50 52q16-18 32 2l52 75q12 18 28 4' fill='none' stroke='%2319d3ff' stroke-width='20' stroke-linecap='round'/%3E%3C/svg%3E" alt="">
-    <h1>${esc(settings.store_name || STORE_NAME)}</h1>
-    <p>${mode === 'signup' ? 'إنشاء حساب جديد' : 'سجّل الدخول للمتابعة إلى المتجر'}</p>
-    ${mode === 'signup' ? '<label>الاسم<input id="n" autocomplete="name" maxlength="80" placeholder="اسمك" required></label>' : ''}
-    <label>البريد الإلكتروني<input id="e" type="email" autocomplete="email" placeholder="name@example.com" required></label>
-    <label>كلمة المرور<input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" minlength="8" placeholder="8 أحرف على الأقل" required></label>
-    <button type="submit">${mode === 'signup' ? 'إنشاء الحساب' : 'تسجيل الدخول'}</button>
-    <a href="#" id="switch">${mode === 'signup' ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ إنشاء حساب'}</a>
+  const signup = mode === 'signup';
+  view.innerHTML = `<form class="login" novalidate>
+    <section class="auth-shell">
+      <div class="auth-brand">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect x='4' y='4' width='192' height='192' rx='46' fill='%2304102b' stroke='%230A84FF' stroke-width='5'/%3E%3Cpath d='M45 158V55q0-14 16-13M150 45v95M50 52q16-18 32 2l52 75q12 18 28 4' fill='none' stroke='%2319d3ff' stroke-width='20' stroke-linecap='round'/%3E%3C/svg%3E" alt="IRAQ STORE">
+        <div><small>WELCOME TO</small><h1>${esc(settings.store_name || STORE_NAME)}</h1></div>
+      </div>
+      <div class="auth-title">${signup ? 'أنشئ حسابك' : 'أهلاً بعودتك'}</div>
+      <p class="auth-sub">${signup ? 'أنشئ حساباً وابدأ استكشاف المتجر' : 'سجّل الدخول للوصول إلى تطبيقاتك المفضلة'}</p>
+      ${signup ? '<label>الاسم<input id="n" autocomplete="name" maxlength="80" placeholder="اكتب اسمك الكامل" required></label>' : ''}
+      <label>البريد الإلكتروني<input id="e" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+      <label>كلمة المرور<input id="pw" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="8" placeholder="أدخل كلمة المرور" required></label>
+      <div class="auth-error" id="auth-error" role="alert"></div>
+      <button class="auth-submit" type="submit">${signup ? 'إنشاء الحساب' : 'تسجيل الدخول'}</button>
+      <a href="#" class="auth-switch" id="switch">${signup ? 'عندك حساب؟ سجّل دخولك' : 'ما عندك حساب؟ أنشئ حساب جديد'}</a>
+      <div class="auth-note">دخول آمن إلى العراق ستور · IRAQ STORE</div>
+    </section>
   </form>`;
   const form = view.querySelector('form');
-  $('#switch').onclick = e => { e.preventDefault(); login(mode === 'signup' ? 'login' : 'signup'); };
-  form.onsubmit = e => {
+  const errorBox = $('#auth-error');
+  $('#switch').onclick = e => { e.preventDefault(); login(signup ? 'login' : 'signup'); };
+  form.onsubmit = async e => {
     e.preventDefault();
+    errorBox.style.display = 'none';
     const button = form.querySelector('button'); button.disabled = true;
-    run(async () => {
-      try {
-        const email = $('#e').value.trim().toLowerCase();
-        const password = $('#pw').value;
-        if (mode === 'signup') {
-          const display_name = $('#n').value.trim();
-          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name } } });
-          if (error) throw error;
-          if (!data.session) { alert('تم إنشاء الحساب. تحقق من بريدك لتأكيده أول مرة، ثم سجّل الدخول.'); login('login'); return; }
-        } else {
-          const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw error;
+    try {
+      const email = $('#e').value.trim().toLowerCase();
+      const password = $('#pw').value;
+      if (!email || !password || (signup && !$('#n').value.trim())) throw new Error('يرجى ملء جميع الحقول');
+      if (signup && password.length < 8) throw new Error('كلمة المرور لازم تكون 8 أحرف على الأقل');
+      if (signup) {
+        const display_name = $('#n').value.trim();
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name } } });
+        if (error) throw error;
+        if (!data.session) throw new Error('الحساب اننشأ لكن Supabase يطلب تأكيد البريد. لازم نعطّل خيار تأكيد البريد من إعدادات المصادقة حتى يصير الدخول مباشر.');
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          if (/email not confirmed/i.test(error.message)) throw new Error('هذا البريد غير مؤكَّد بعد. إعداد تأكيد البريد في Supabase ما زال مفعّلاً، لذلك الدخول المباشر غير متاح لهذا الحساب حالياً.');
+          throw error;
         }
-        await start();
-      } finally { button.disabled = false; }
-    });
+      }
+      await start();
+    } catch (err) {
+      errorBox.textContent = err.message || 'تعذّر تسجيل الدخول، حاول مرة ثانية';
+      errorBox.style.display = 'block';
+    } finally { button.disabled = false; }
   };
 }
 async function start() {
