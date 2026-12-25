@@ -552,7 +552,7 @@ nav[aria-label="التنقل الرئيسي"] a.active,nav[aria-label="التن�
   .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
-</style>
+.upload-progress{margin:12px 0;padding:13px 15px;border:1px solid #315477;border-radius:14px;background:#0b1728}.upload-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.upload-progress-head strong{font-size:20px;color:#62c9ff;font-variant-numeric:tabular-nums}.upload-progress-head span{font-size:12px;color:#a9bad2}progress{display:block;width:100%;height:13px;accent-color:#20a9ef;border-radius:99px;overflow:hidden}progress::-webkit-progress-bar{background:#26364c;border-radius:99px}progress::-webkit-progress-value{background:linear-gradient(90deg,#087de5,#22c5e8);border-radius:99px}progress::-moz-progress-bar{background:linear-gradient(90deg,#087de5,#22c5e8);border-radius:99px}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="رقم النسخة المنشورة">تحديث 04</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
@@ -644,7 +644,7 @@ const pages = {
       view.innerHTML = '<p>بالتفعيل تقر بأنك تملك حقوق ما ترفعه وتأذن للمتجر بتوزيعه.</p>';
       return view.append(btn('تفعيل حساب المطور', async () => { await api('become_developer'); location.reload(); }));
     }
-    view.innerHTML = `<form><label>ملف APK <input id="f" type="file" accept=".apk,application/vnd.android.package-archive"></label><label>أيقونة (اختياري) <input id="i" type="file" accept="image/png,image/jpeg,image/webp"></label><input id="n" placeholder="الاسم (يُستخرج تلقائياً إن تُرك فارغاً)"><input id="dn" placeholder="اسم المطور"><label>صور التطبيق (حتى 6، للتطبيق الجديد) <input id="sh" type="file" multiple accept="image/png,image/jpeg,image/webp"></label><select id="c">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><textarea id="d" placeholder="الوصف"></textarea><progress id="g" max="1" value="0"></progress><div id="pv" class="card">اختر ملف APK لعرض بياناته قبل الإرسال</div></form>`;
+    view.innerHTML = `<form><label>ملف APK <input id="f" type="file" accept=".apk,application/vnd.android.package-archive"></label><label>أيقونة (اختياري) <input id="i" type="file" accept="image/png,image/jpeg,image/webp"></label><input id="n" placeholder="الاسم (يُستخرج تلقائياً إن تُرك فارغاً)"><input id="dn" placeholder="اسم المطور"><label>صور التطبيق (حتى 6، للتطبيق الجديد) <input id="sh" type="file" multiple accept="image/png,image/jpeg,image/webp"></label><select id="c">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><textarea id="d" placeholder="الوصف"></textarea><div class="upload-progress"><div class="upload-progress-head"><strong id="gp">0%</strong><span id="gs">بانتظار اختيار الملف</span></div><progress id="g" max="100" value="0"></progress></div><div id="pv" class="card">اختر ملف APK لعرض بياناته قبل الإرسال</div></form>`;
     let uploaded = null, pick = 0;
     $('#f').onchange = () => run(async () => {
       const f = $('#f').files[0], mine = ++pick, box = $('#pv'); uploaded = null; $('#g').value = 0; if (!f) return;
@@ -660,7 +660,7 @@ const pages = {
         access: 'public', contentType: 'application/vnd.android.package-archive', multipart: true,
         handleUploadUrl: API_BASE + '/api?a=blob_upload',
         headers: { authorization: 'Bearer ' + (session?.access_token || '') },
-        onUploadProgress: e => $('#g').value = e.percentage / 100
+        onUploadProgress: e => { const p = Math.max(0, Math.min(100, Math.round(e.percentage || 0))); $('#g').value = p; $('#gp').textContent = p + '%'; $('#gs').textContent = p >= 100 ? 'اكتمل رفع الملف — جارٍ الفحص…' : 'جارٍ رفع ملف APK…'; }
       });
         const x = await api('inspect', { key: blob.url });
         if (mine !== pick) return;
