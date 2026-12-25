@@ -37,11 +37,14 @@ async function githubTokenFor(profile,client){
  if(!token)throw Object.assign(Error('اربط حساب GitHub بإدخال التوكن من داخل التطبيق'),{status:409});
  return token;
 }
-async function githubRequest(pathname,token){
- const response=await fetch('https://api.github.com'+pathname,{headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28','user-agent':'IRAQ-STORE'}});
+async function githubRequest(pathname,token,options={}){
+ const headers={accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28','user-agent':'IRAQ-STORE'};
+ const request={method:options.method||'GET',headers};
+ if(options.body){headers['content-type']='application/json';request.body=JSON.stringify(options.body);}
+ const response=await fetch('https://api.github.com'+pathname,request);
  const raw=await response.text();
  let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
- if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:response.status===401?401:response.status===403?403:502});
+ if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:response.status>=400&&response.status<500?response.status:502});
  return data;
 }
 async function githubRepositoriesFor(profile,client){
@@ -97,7 +100,7 @@ async function actor(req){
  const isStoreOwner=email==='mmdeedn@gmail.com';
  if(!p){
   const display=(isStoreOwner?'Ali':String(data.user.user_metadata?.display_name||data.user.email?.split('@')[0]||'مستخدم جديد')).slice(0,80);
-  const {error:ie}=await db.from('nexora_profiles').insert({id:data.user.id,email,display_name:display,role:isStoreOwner?'super_admin':'user',status:'active'});
+  const {error:ie}=await db.from('nexora_profiles').insert({id:data.user.id,email,display_name:display,role:'user',status:'active',permissions:[]});
   if(ie && !String(ie.code||'').includes('23505'))throw ie;
   const again=await db.from('nexora_profiles').select('*').eq('id',data.user.id).single();
   if(again.error)throw again.error;p=again.data;
@@ -178,6 +181,29 @@ module.exports=async function(req,res){
    delete meta.github_app_installation_id;delete meta.github_account_type;delete meta.github_connected_at;
    const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
    return send(res,200,{ok:true,account:account.login||''});
+  }
+  if(a==='github_create_repository'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
+   const name=clean(b.name);
+   if(!/^[A-Za-z0-9_.-]{1,100}$/.test(name)||name==='.'||name==='..')return send(res,400,{error:'اسم المستودع غير صالح. استخدم أحرفاً إنجليزية وأرقاماً وشرطة فقط.'});
+   const token=await githubTokenFor(profile,client);
+   let created;
+   try{
+    created=await githubRequest('/user/repos',token,{method:'POST',body:{name,description:clean(b.description).slice(0,350)||'Repository managed by IRAQ STORE',private:b.private!==false,auto_init:true}});
+   }catch(error){
+    if(error.status===403||/Resource not accessible by personal access token|permission/i.test(String(error.message||''))){
+     return send(res,403,{error:'التوكن لا يملك صلاحية إنشاء مستودع. أنشئ Fine-grained token واختر All repositories ثم أضف Repository creation: Read and write وContents: Read and write وMetadata: Read-only. أو استخدم Classic token بصلاحية repo.'});
+    }
+    if(error.status===422)return send(res,409,{error:'اسم المستودع مستخدم مسبقاً في حساب GitHub. غيّر الاسم أو اختر المستودع الموجود من القائمة.'});
+    throw error;
+   }
+   const selected={id:Number(created.id),full_name:created.full_name,private:!!created.private,default_branch:created.default_branch||'main'};
+   const {data:user,error}=await client.auth.admin.getUserById(profile.id);if(error)throw error;
+   const meta={...(user.app_metadata||{}),github_selected_repository:selected,github_account_login:created.owner?.login||user.app_metadata?.github_account_login||''};
+   const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
+   return send(res,201,{ok:true,repository:selected});
   }
   if(a==='github_disconnect'){
    const current=await actor(req),profile=current?.profile;
