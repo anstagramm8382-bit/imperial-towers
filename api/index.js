@@ -11,6 +11,47 @@ const fsNative = require('node:fs');
 
 let db;
 const STORAGE_BUCKET='iraq-store-files';
+
+function githubState(uid){
+  const secret=process.env.GITHUB_STATE_SECRET;
+  if(!secret)throw Object.assign(Error('إعداد GITHUB_STATE_SECRET غير مكتمل'),{status:503});
+  const payload=Buffer.from(JSON.stringify({uid:String(uid),iat:Date.now(),nonce:crypto.randomBytes(16).toString('hex')})).toString('base64url');
+  const signature=crypto.createHmac('sha256',secret).update(payload).digest('base64url');
+  return payload+'.'+signature;
+}
+function verifyGithubState(value){
+  try{
+    const secret=process.env.GITHUB_STATE_SECRET;
+    if(!secret||typeof value!=='string')return null;
+    const parts=value.split('.');
+    if(parts.length!==2)return null;
+    const expected=crypto.createHmac('sha256',secret).update(parts[0]).digest();
+    const actual=Buffer.from(parts[1],'base64url');
+    if(actual.length!==expected.length||!crypto.timingSafeEqual(actual,expected))return null;
+    const data=JSON.parse(Buffer.from(parts[0],'base64url').toString('utf8'));
+    if(!data.uid||!Number.isFinite(data.iat)||Date.now()-data.iat>10*60*1000||data.iat>Date.now()+60*1000)return null;
+    return data;
+  }catch{return null;}
+}
+function githubAppJwt(){
+  const appId=clean(process.env.GITHUB_APP_ID);
+  let privateKey=process.env.GITHUB_APP_PRIVATE_KEY||'';
+  privateKey=privateKey.replace(/\\n/g,'\n').trim();
+  if(!appId||!privateKey)throw Object.assign(Error('إعدادات GitHub App غير مكتملة: GITHUB_APP_ID أو GITHUB_APP_PRIVATE_KEY'),{status:503});
+  const now=Math.floor(Date.now()/1000);
+  const enc=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+  const unsigned=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iat:now-30,exp:now+8*60,iss:appId});
+  const signature=crypto.sign('RSA-SHA256',Buffer.from(unsigned),privateKey).toString('base64url');
+  return unsigned+'.'+signature;
+}
+async function githubRequest(pathname,token){
+  const response=await fetch('https://api.github.com'+pathname,{headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28','user-agent':'IRAQ-STORE'}});
+  const raw=await response.text();
+  let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
+  if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:502});
+  return data;
+}
+
 function setup(){
   const names=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
   const missing=names.filter(k=>!process.env[k]);
