@@ -669,7 +669,7 @@ const pages = {
         box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p><p class="admin-chip pending">تم فحص بنية الملف فقط — التوقيع والتطبيق يحتاجان مراجعة قبل النشر.</p>`;
       } catch (e) { box.textContent = 'تعذرت قراءة الملف، اختره مجدداً'; $('#f').value = ''; throw e; }
     });
-    view.append(btn('إرسال للمراجعة', async () => {
+    view.append(btn(me.role === 'super_admin' ? 'نشر التطبيق مباشرة' : 'إرسال للمراجعة', async () => {
       const i = $('#i').files[0];
       const icon = i ? await uploadImage(i) : null;
       const screenshots = []; for (const s of [...$('#sh').files].slice(0, 6)) screenshots.push(await uploadImage(s));
@@ -677,7 +677,7 @@ const pages = {
       const key = uploaded;
       uploaded = null; $('#f').value = '';
       const r = await api('submit', { key, icon, screenshots, developer: $('#dn').value, name: $('#n').value, category_id: $('#c').value, description: $('#d').value });
-      alert(`أُرسل للمراجعة: ${r.name} ${r.version}`); render();
+      alert(r.published ? `تم نشر التطبيق مباشرة في المتجر: ${r.name} ${r.version}` : `أُرسل التطبيق للمراجعة: ${r.name} ${r.version}`); render();
     }));
     for (const a of await q(sb.from('nexora_apps').select(APPS).eq('owner_id', me.id))) {
       const d = document.createElement('div'); d.className = 'card';
