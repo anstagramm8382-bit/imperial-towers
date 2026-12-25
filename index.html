@@ -44,6 +44,58 @@ main,footer{width:100%;max-width:1100px}img{max-width:100%}
 .out nav a[href="#admin"]{display:none}
 @media(min-width:800px){nav{max-width:600px;margin:0 auto 12px;border:1px solid var(--l);border-radius:99px}#find{flex:1 1 300px}}
 @media(max-width:360px){body{font-size:14px}.shots img{height:240px}}
+
+/* IRAQ STORE premium visual system */
+:root{--bg:#070b14;--s:#101827;--t:#f4f7ff;--m:#91a0b8;--l:#24334a;--c:#28a7ff;--gold:#d7b46a;--panel:#111c2d;--line:rgba(155,181,220,.14)}
+html{background:#070b14}body{min-height:100vh;background:radial-gradient(ellipse at 8% -10%,#163b62 0,transparent 34%),radial-gradient(ellipse at 95% 30%,#17254a 0,transparent 28%),#070b14;color:var(--t);font-size:15px;letter-spacing:.05px}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(#000,transparent 85%);z-index:-1}
+header{background:rgba(8,15,27,.86);border-bottom:1px solid var(--line);backdrop-filter:blur(22px);padding:15px clamp(16px,4vw,42px);box-shadow:0 12px 45px #0003}
+#brand{font-size:21px;font-weight:800;letter-spacing:-.4px}
+#find{border:1px solid #30435e;background:#0b1423;color:#f3f7ff;min-height:46px;padding-inline:18px}
+main{max-width:1440px;padding:clamp(18px,3vw,38px) clamp(14px,3vw,34px) 120px}
+h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.8px}h2{font-size:22px;font-weight:800;margin:28px 0 14px}
+.card,.tile{background:linear-gradient(145deg,rgba(20,34,54,.96),rgba(12,21,36,.96));border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 35px #0002;transition:transform .22s,border-color .22s,box-shadow .22s}
+.card:hover,.tile:hover{border-color:#4a739d;box-shadow:0 18px 45px #0004}
+.grid,.apps{gap:16px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.tile{padding:18px}.tile h3,.card h3{font-size:17px;font-weight:800}
+.ic{border-radius:20px;box-shadow:0 10px 25px #0878ed30}
+button,.get{background:linear-gradient(120deg,#1388ed,#21b6db);border:1px solid #58c3f4;color:#fff;border-radius:14px;padding:11px 18px;font-weight:800;box-shadow:0 8px 22px #0789e833;transition:transform .18s,filter .18s}
+button:hover,.get:hover{filter:brightness(1.1);transform:translateY(-1px)}button:active{transform:scale(.97)}
+input,select,textarea{background:#0a1423;border:1px solid #2a3c56;border-radius:14px;min-height:46px;padding:11px 14px;color:#f5f8ff}
+input:focus,select:focus,textarea:focus{border-color:#2daeff;box-shadow:0 0 0 3px #159bff20;outline:0}
+label{color:#cbd7e8;font-weight:700}
+nav{background:rgba(10,18,31,.9);border:1px solid #354863;box-shadow:0 18px 55px #0008;padding:8px;backdrop-filter:blur(22px)}
+nav a{font-weight:700}nav a.active{background:linear-gradient(135deg,#087de5,#15a9ce);box-shadow:0 8px 22px #0789ed55}
+.banner{border:1px solid #315a86;background:radial-gradient(circle at 10% 0,#1e6192,transparent 40%),linear-gradient(120deg,#0d1a2d,#102d4d);box-shadow:0 20px 55px #0003;padding:clamp(20px,4vw,38px);border-radius:26px}
+.login{margin:clamp(30px,8vh,90px) auto}.auth-shell{border:1px solid #365273;background:radial-gradient(ellipse at 90% 0,#1b4a75 0,transparent 45%),linear-gradient(155deg,#13243b,#091321 72%);box-shadow:0 30px 100px #0009;border-radius:30px}
+.auth-submit{border:0}footer{padding-bottom:24px}
+.admin-shell{display:grid;grid-template-columns:245px minmax(0,1fr);gap:22px;align-items:start;direction:rtl}
+.admin-side{position:sticky;top:18px;padding:18px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(165deg,#14243a,#0b1422);box-shadow:0 18px 50px #0004}
+.admin-brand{display:flex;align-items:center;gap:12px;padding:7px 5px 20px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.admin-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#087de5,#1dc1d5);font-weight:900;font-size:19px;box-shadow:0 8px 22px #0789ed55}
+.admin-brand strong{display:block;font-size:15px}.admin-brand small{color:#8ea6c5;font-size:11px;letter-spacing:1.5px}
+.admin-nav{display:grid;gap:6px}.admin-nav button{display:flex;align-items:center;gap:12px;text-align:right;justify-content:flex-start;background:transparent;border:1px solid transparent;box-shadow:none;color:#aebed3;padding:12px 13px;border-radius:13px;font-weight:700}
+.admin-nav button:hover{background:#ffffff09;border-color:var(--line);transform:none}.admin-nav button.active{background:linear-gradient(100deg,#0c70c7,#115a91);border-color:#348bc2;color:#fff;box-shadow:0 8px 20px #0576c733}
+.admin-main{min-width:0}.admin-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:4px 0 22px}.admin-heading h1{margin:0}.admin-heading p{color:var(--m);margin:6px 0 0}
+.admin-user{display:flex;align-items:center;gap:10px;padding:9px 13px;border:1px solid var(--line);background:#111d2e;border-radius:15px;color:#d9e7f8;white-space:nowrap}
+.admin-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#176eb3,#22a9bb);font-weight:900}
+.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:22px}
+.admin-stat{position:relative;overflow:hidden;padding:19px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,#172940,#101a2a);min-width:0}
+.admin-stat:after{content:"";position:absolute;width:100px;height:100px;border-radius:50%;left:-35px;top:-45px;background:#36a9ff12}
+.admin-stat small{display:block;color:#9db0c9;font-weight:700}.admin-stat strong{display:block;font-size:30px;line-height:1.4;margin-top:7px;letter-spacing:-1px}.admin-stat span{font-size:12px;color:#67c9ed}
+.admin-panel{padding:20px;border:1px solid var(--line);border-radius:22px;background:rgba(15,26,42,.9);box-shadow:0 15px 40px #0002}
+.admin-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.admin-panel-head h2{margin:0;font-size:18px}
+.admin-list{display:grid;gap:10px}.admin-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #263950;background:#111e30;border-radius:16px;min-width:0}
+.admin-row-main{min-width:0;flex:1}.admin-row-main strong{display:block;overflow-wrap:anywhere}.admin-row-main small{display:block;color:#94a8c2;margin-top:4px;overflow-wrap:anywhere}
+.admin-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.admin-actions button{font-size:12px;padding:8px 12px;box-shadow:none}
+.admin-actions .danger{background:linear-gradient(120deg,#a83346,#d34b5c);border-color:#e46a78}.admin-actions .muted{background:#25364d;border-color:#415875}
+.admin-empty{padding:30px;text-align:center;color:#9aabc1;border:1px dashed #344a66;border-radius:16px}
+.admin-search{width:min(100%,360px)}.admin-chip{display:inline-flex;padding:4px 9px;border-radius:99px;background:#123d39;color:#79e0c2;font-size:11px;font-weight:800}
+.admin-chip.pending{background:#493719;color:#f3ca76}.admin-chip.off{background:#42232d;color:#ff9eaa}
+.admin-table-wrap{overflow:auto}.admin-table{width:100%;border-collapse:collapse;min-width:520px}.admin-table th,.admin-table td{text-align:right;padding:13px;border-bottom:1px solid var(--line)}.admin-table th{color:#8fa7c4;font-size:12px}.admin-table td{font-size:13px}
+@media(max-width:850px){.admin-shell{grid-template-columns:1fr}.admin-side{position:relative;top:auto;padding:13px}.admin-brand{padding-bottom:12px;margin-bottom:10px}.admin-nav{display:flex;overflow:auto;padding-bottom:4px}.admin-nav button{flex:0 0 auto;white-space:nowrap;padding:10px 13px}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.admin-heading{align-items:flex-start;flex-direction:column}.admin-user{display:none}.admin-panel{padding:13px}.admin-row{align-items:flex-start;flex-direction:column}.admin-actions{width:100%}.admin-actions button{flex:1}.admin-stat{padding:15px}.admin-stat strong{font-size:25px}main{padding-inline:12px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
@@ -146,34 +198,104 @@ const pages = {
     }
   },
   async admin() {
-    if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return view.textContent = 'غير مصرح';
-    const count = async (t, f) => { let r = sb.from(t).select('id', { count: 'exact', head: true }); if (f) r = f(r); const x = await r; return x.count ?? '—'; };
-    view.innerHTML = `<p>التطبيقات ${await count('nexora_apps')} · المنشورة ${await count('nexora_apps', r => r.eq('is_published', true))} · المعلقة ${await count('nexora_app_versions', r => r.eq('status', 'pending'))} · المستخدمون ${await count('nexora_profiles')}</p>`;
-    const section = (title) => { const h = document.createElement('h3'); h.textContent = title; view.append(h); };
-    const row = (text, ...buttons) => { const d = document.createElement('div'); d.className = 'card'; d.textContent = text; d.append(document.createElement('br'), ...buttons); view.append(d); };
-    const act = (label, a, body) => btn(label, async () => { await api(a, body); render(); });
-    section('بانتظار المراجعة');
-    for (const v of await q(sb.from('nexora_app_versions').select('id,version_name,sha256, nexora_apps(name,package_name,developer_name,description)').eq('status', 'pending')))
-      row(`${v.nexora_apps.name} ${v.version_name}\n${v.nexora_apps.package_name} — ${v.nexora_apps.developer_name}\n${v.nexora_apps.description}\nSHA-256: ${v.sha256}`,
-        btn('تنزيل للفحص', async () => location.href = (await api('review_file', { id: v.id })).url),
-        act('قبول', 'review', { id: v.id, approve: true }), btn('رفض', async () => { const f = await ask('رفض التطبيق', [['note', 'سبب الرفض', '']]); if (f) { await api('review', { id: v.id, approve: false, ...f }); render(); } }));
-    section('التطبيقات');
-    for (const a of await q(sb.from('nexora_apps').select('*').limit(100)))
-      row(a.name, act(a.is_published ? 'إيقاف النشر' : 'إعادة النشر', 'flags', { id: a.id, is_published: !a.is_published }),
-        act(a.is_featured ? 'إلغاء التمييز' : 'تمييز', 'flags', { id: a.id, is_featured: !a.is_featured }), act('إيقاف التطبيق', 'delete_app', { id: a.id }));
-    section('المستخدمون');
-    for (const u of await q(sb.from('nexora_profiles').select('*').limit(100)))
-      row(`${u.display_name} — ${u.role} — ${u.status}`, act(u.status === 'active' ? 'حظر' : 'فك الحظر', 'user_status', { id: u.id, status: u.status === 'active' ? 'banned' : 'active' }));
-    section('الإعدادات');
-    for (const s of await q(sb.from('nexora_settings').select('*')))
-      row(`${s.key}: ${s.value}`, btn('تغيير', async () => {
-        const f = await ask('تغيير الإعداد', [['v', s.key, s.value]]); if (!f) return; const t = f.v;
-        const value = typeof s.value === 'number' ? Number(t) : typeof s.value === 'boolean' ? t === 'true' : t;
-        await api('save_setting', { key: s.key, value }); location.reload();
-      }));
-    section('سجل الإدارة');
-    for (const l of await q(sb.from('nexora_audit_log').select('*').order('at', { ascending: false }).limit(30)))
-      row(`${l.at} — ${l.actor_name} — ${l.action} — ${l.target} — ${JSON.stringify(l.changes)}`);
+    if (!me || !['super_admin','admin','moderator'].includes(me.role)) return view.textContent='غير مصرح';
+    const count=async(t,f)=>{let r=sb.from(t).select('id',{count:'exact',head:true});if(f)r=f(r);const x=await r;return x.count??0;};
+    const [apps,published,pending,users]=await Promise.all([
+      count('nexora_apps'),count('nexora_apps',r=>r.eq('is_published',true)),
+      count('nexora_app_versions',r=>r.eq('status','pending')),count('nexora_profiles')
+    ]);
+    const tabs=[
+      ['overview','◈','نظرة عامة'],['review','◷','مراجعة التطبيقات'],
+      ['apps','▣','إدارة التطبيقات'],['users','♙','المستخدمون'],
+      ['settings','⚙','الإعدادات'],['audit','≋','سجل الإدارة']
+    ];
+    view.innerHTML=`<div class="admin-shell">
+      <aside class="admin-side">
+        <div class="admin-brand"><div class="admin-mark">IS</div><div><strong>IRAQ STORE</strong><small>CONTROL CENTER</small></div></div>
+        <div class="admin-nav" id="admin-nav">${tabs.map(([id,ico,label])=>`<button type="button" data-admin-tab="${id}" class="${id==='overview'?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</div>
+      </aside>
+      <section class="admin-main">
+        <div class="admin-heading"><div><h1>مركز التحكم</h1><p>إدارة المتجر ومتابعة الأداء من مكان واحد.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">${esc(me.role)}</small></span></div></div>
+        <div class="admin-stats">
+          <div class="admin-stat"><small>إجمالي التطبيقات</small><strong>${apps}</strong><span>كل التطبيقات المسجلة</span></div>
+          <div class="admin-stat"><small>التطبيقات المنشورة</small><strong>${published}</strong><span>متاحة للتحميل</span></div>
+          <div class="admin-stat"><small>بانتظار المراجعة</small><strong>${pending}</strong><span>تحتاج قرار الإدارة</span></div>
+          <div class="admin-stat"><small>المستخدمون</small><strong>${users}</strong><span>الحسابات المسجلة</span></div>
+        </div>
+        <div id="admin-content" class="admin-panel"></div>
+      </section>
+    </div>`;
+    const content=view.querySelector('#admin-content'),nav=view.querySelector('#admin-nav');
+    const panel=(title,sub='')=>{content.innerHTML=`<div class="admin-panel-head"><div><h2>${title}</h2>${sub?`<small style="color:#8fa7c4">${sub}</small>`:''}</div></div><div class="admin-list" id="admin-list"></div>`;return content.querySelector('#admin-list');};
+    const row=(parent,title,meta,actions=[],status='')=>{
+      const d=document.createElement('div');d.className='admin-row';
+      const main=document.createElement('div');main.className='admin-row-main';
+      const strong=document.createElement('strong');strong.textContent=title;main.append(strong);
+      const small=document.createElement('small');small.textContent=meta||'';main.append(small);
+      if(status){const chip=document.createElement('span');chip.className='admin-chip '+(status==='معلق'?'pending':status==='متوقف'?'off':'');chip.textContent=status;main.append(chip);}
+      const acts=document.createElement('div');acts.className='admin-actions';for(const b of actions)acts.append(b);
+      d.append(main,acts);parent.append(d);
+    };
+    const empty=p=>{if(!p.children.length){const d=document.createElement('div');d.className='admin-empty';d.textContent='لا توجد عناصر لعرضها حالياً';p.append(d);}};
+    const act=(label,a,body,kind='')=>{const b=btn(label,async()=>{await api(a,body);await show(current);});if(kind)b.classList.add(kind);return b;};
+    let current='overview';
+    async function show(tab){
+      current=tab;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===tab));
+      if(tab==='overview'){
+        const list=panel('ملخص النشاط','آخر العناصر التي تحتاج انتباهك');
+        const [waiting,recent]=await Promise.all([
+          q(sb.from('nexora_app_versions').select('id,version_name,nexora_apps(name,developer_name)').eq('status','pending').limit(5)),
+          q(sb.from('nexora_apps').select('id,name,developer_name,is_published,created_at').order('created_at',{ascending:false}).limit(5))
+        ]);
+        for(const v of waiting)row(list,v.nexora_apps?.name||'تطبيق',`إصدار ${v.version_name} · ${v.nexora_apps?.developer_name||'مطور'}`,[act('مراجعة','review',{id:v.id,approve:true})],'معلق');
+        for(const a of recent)row(list,a.name,`المطور: ${a.developer_name||'—'} · ${new Date(a.created_at).toLocaleDateString('ar')}`,[act(a.is_published?'إيقاف النشر':'نشر','flags',{id:a.id,is_published:!a.is_published},'muted')],a.is_published?'منشور':'متوقف');
+        empty(list);return;
+      }
+      if(tab==='review'){
+        const list=panel('مراجعة التطبيقات','راجع تفاصيل التطبيق قبل إتاحته للمستخدمين');
+        const items=await q(sb.from('nexora_app_versions').select('id,version_name,sha256,nexora_apps(name,package_name,developer_name,description)').eq('status','pending'));
+        for(const v of items)row(list,v.nexora_apps?.name||'تطبيق',`الإصدار ${v.version_name} · ${v.nexora_apps?.package_name||''} · ${v.nexora_apps?.developer_name||''} · SHA: ${v.sha256||'—'}`,[
+          btn('تنزيل للفحص',async()=>location.href=(await api('review_file',{id:v.id})).url),
+          act('قبول','review',{id:v.id,approve:true}),
+          btn('رفض',async()=>{const f=await ask('رفض التطبيق',[['note','سبب الرفض','']]);if(f){await api('review',{id:v.id,approve:false,...f});await show(current);}})
+        ],'معلق');
+        empty(list);return;
+      }
+      if(tab==='apps'){
+        const list=panel('إدارة التطبيقات','تحكم بالنشر والتمييز وحالة كل تطبيق');
+        const search=document.createElement('input');search.className='admin-search';search.placeholder='ابحث باسم التطبيق أو المطور';content.querySelector('.admin-panel-head').append(search);
+        const items=await q(sb.from('nexora_apps').select('*').order('created_at',{ascending:false}).limit(200));
+        const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase())))row(list,a.name,`المطور: ${a.developer_name||'—'} · التحميلات: ${a.download_count||0}`,[
+          act(a.is_published?'إيقاف النشر':'نشر','flags',{id:a.id,is_published:!a.is_published},'muted'),
+          act(a.is_featured?'إلغاء التمييز':'تمييز','flags',{id:a.id,is_featured:!a.is_featured}),
+          act('إيقاف نهائياً','delete_app',{id:a.id},'danger')
+        ],a.is_published?'منشور':'متوقف');empty(list);};
+        search.oninput=draw;draw();return;
+      }
+      if(tab==='users'){
+        const list=panel('إدارة المستخدمين','ابحث عن الحسابات وغيّر حالة الوصول');
+        const search=document.createElement('input');search.className='admin-search';search.placeholder='ابحث باسم المستخدم أو البريد';content.querySelector('.admin-panel-head').append(search);
+        const items=await q(sb.from('nexora_profiles').select('*').limit(300));
+        const draw=()=>{list.innerHTML='';for(const u of items.filter(x=>(x.display_name||'').toLowerCase().includes(search.value.toLowerCase())||(x.email||'').toLowerCase().includes(search.value.toLowerCase())))row(list,u.display_name||'مستخدم',`${u.email||u.id} · الصلاحية: ${u.role}`,[
+          ...(u.id===me.id?[]:[act(u.status==='active'?'حظر الحساب':'فك الحظر','user_status',{id:u.id,status:u.status==='active'?'banned':'active'},'muted')])
+        ],u.status==='active'?'نشط':'متوقف');empty(list);};
+        search.oninput=draw;draw();return;
+      }
+      if(tab==='settings'){
+        const list=panel('إعدادات المتجر','إعدادات التشغيل والهوية');
+        const items=await q(sb.from('nexora_settings').select('*'));
+        for(const s of items)row(list,s.key,String(s.value),[btn('تعديل',async()=>{const f=await ask('تعديل الإعداد',[['v',s.key,s.value]]);if(!f)return;const t=f.v;const value=typeof s.value==='number'?Number(t):typeof s.value==='boolean'?t==='true':t;await api('save_setting',{key:s.key,value});await show(current);})]);
+        empty(list);return;
+      }
+      if(tab==='audit'){
+        const list=panel('سجل الإدارة','آخر العمليات المسجلة على المتجر');
+        const items=await q(sb.from('nexora_audit_log').select('*').order('at',{ascending:false}).limit(60));
+        for(const l of items)row(list,l.action,`${l.at||''} · ${l.actor_name||''} · ${l.target||''} · ${JSON.stringify(l.changes||{})}`);
+        empty(list);return;
+      }
+    }
+    nav.querySelectorAll('button').forEach(b=>b.onclick=()=>run(()=>show(b.dataset.adminTab)));
+    await show('overview');
   },
   async rights() {
     view.innerHTML = `<h3>حقوق الملكية الفكرية</h3><p>المنصة وتصميمها وكودها المخصص ملك Ali Khalid Al-Mamouri، مع بقاء المكتبات الخارجية وفق تراخيصها. يحتفظ كل مطور بملكية تطبيقه، ويمنح المنصة إذن استضافته وعرضه وتوزيعه. يُمنع رفع المحتوى المقرصن أو المخالف.</p><h3>الخصوصية</h3><p>نحفظ بيانات الحساب، وبصمة مشفرة لعنوان IP لمنع تكرار عدّ التحميلات.</p>`;
