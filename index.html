@@ -108,7 +108,7 @@ footer{text-align:center;padding:30px 16px;color:var(--mute)}footer .ava{width:1
 <section id="stage"><canvas id="cv"></canvas><button class="go" id="all">صدّر المحدد دفعة واحدة</button></section>
 </main>
 <footer><img class="ava me" alt="علي المعموري"><b>المطور علي المعموري</b>جميع الحقوق محفوظة © 2026</footer>
-<div id="status" role="status">أدخل المفتاح واختر الفيديو.</div>
+<div id="status" role="status">اختر الفيديو، أو استخدم الذكاء المحلي مع تفريغ الكلام بالتوقيت دون مفتاح.</div>
 <video id="v" playsinline hidden></video>
 <script>
 const $=id=>document.getElementById(id),v=$('v'),cv=$('cv'),g=cv.getContext('2d');
@@ -201,7 +201,21 @@ $('analyze').onclick=async()=>{
     clips=JSON.parse(r.candidates[0].content.parts.map(p=>p.text||'').join(''));
     clips.forEach(c=>{c.s=sec(c.start);c.e=sec(c.end);c.subs=(c.subs||[]).map(x=>({s:sec(x.start),e:sec(x.end),t:x.text}))});
     list();say('تم. اضغط معاينة، وعدّل الكابشن أو الألوان كما تريد.');
-  }catch(e){say('خطأ: '+e.message)}
+  }catch(e){
+    const transcript=$('transcript').value.trim();
+    if(transcript&&typeof window.runLocalAI==='function'){
+      try{
+        say('تعذر Gemini؛ نجرب الذكاء المحلي باستخدام التفريغ المكتوب…');
+        const prompt=`أنت مساعد متخصص في صناعة مقاطع Reels وShorts. اختر ${$('count').value} مقاطع جذابة من النص التالي، ولا تخترع أي توقيت. أعد JSON فقط: [{"title":"","start":"HH:MM:SS","end":"HH:MM:SS","caption":"","hashtags":["#"],"subs":[{"start":"HH:MM:SS","end":"HH:MM:SS","text":""}]}]. العنوان والوصف والهاشتاكات بالعربية، والترجمة بلغة ${$('lang').value}، حتى 6 كلمات لكل سطر. طول المقطع 10 إلى ${$('len').value} ثانية. المنصة: ${$('plat').selectedOptions[0].text}. تعليمات: ${$('extra').value}. استخدم التوقيتات الموجودة فقط.\\n${transcript}`;
+        const raw=await window.runLocalAI(prompt),clean=raw.replace(/```(?:json)?/gi,'').replace(/```/g,'').trim();
+        const a=clean.indexOf('['),b=clean.lastIndexOf(']');
+        if(a<0||b<a)throw new Error('النموذج لم يُرجع JSON صالحاً.');
+        clips=JSON.parse(clean.slice(a,b+1)).map(c=>({...c,s:sec(c.start),e:sec(c.end),subs:(c.subs||[]).map(x=>({s:sec(x.start),e:sec(x.end),t:x.text}))})).filter(c=>c.e>c.s);
+        if(!clips.length)throw new Error('لم يتم العثور على توقيتات صالحة.');
+        count();list();say('تم إنشاء المقاطع بالذكاء المحلي بعد تعذر Gemini.');
+      }catch(localError){say('تعذر Gemini والذكاء المحلي: '+localError.message)}
+    }else say('خطأ: '+e.message);
+  }
   busy=false;
 };
 
