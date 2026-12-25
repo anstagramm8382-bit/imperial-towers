@@ -23,7 +23,7 @@ main,footer{width:100%;max-width:1100px}img{max-width:100%}
 .apps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.apps .tile{flex-direction:column;align-items:center;text-align:center}.apps .tile>span{width:100%}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px;margin-bottom:14px;border-radius:20px;border:1px solid #1e4a99;background:linear-gradient(120deg,#06102a,#0a3f9e)}.banner img{width:clamp(80px,28vw,170px)}
 .login{max-width:360px;margin:6vh auto;text-align:center}.login img{width:110px;margin:auto}
-.out nav,.out #find{display:none}
+.out nav a[href="#admin"]{display:none}
 @media(min-width:800px){nav{max-width:600px;margin:0 auto 12px;border:1px solid var(--l);border-radius:99px}#find{flex:1 1 300px}}
 @media(max-width:360px){body{font-size:14px}.shots img{height:240px}}
 </style>
@@ -77,12 +77,10 @@ const pages = {
     view.innerHTML = `<div class="card">${head(a)}<p>${esc(a.developer_name)}</p><p style="white-space:pre-wrap">${esc(a.description)}</p>${v ? `<p>الإصدار ${esc(v.version_name)} · ${(v.size_bytes / 1048576).toFixed(1)} MB · Android API ${v.min_sdk ?? '—'}+<br>التحميلات ${a.download_count} · النشر ${new Date(a.created_at).toLocaleDateString('ar')} · التحديث ${new Date(a.updated_at).toLocaleDateString('ar')}</p><a href="/api?a=download&v=${v.id}"><button>تحميل APK</button></a>` : ''}</div>`;
   },
   async account() {
-    if (me) {
-      view.innerHTML = `<p>${esc(me.display_name)} — ${me.role}</p>`;
-      if (['super_admin', 'admin', 'moderator'].includes(me.role)) view.append(btn('فتح لوحة الإدارة', () => { location.hash = 'admin'; }));
-      view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); location.reload(); }));
-      return;
-    }
+    if (!me) return login();
+    view.innerHTML = `<div class="card"><h2>حسابي</h2><p>${esc(me.display_name)} — ${esc(me.role)}</p></div>`;
+    if (['super_admin', 'admin', 'moderator'].includes(me.role)) view.append(btn('فتح لوحة الإدارة', () => { location.hash = 'admin'; }));
+    view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); me = null; document.body.classList.add('out'); render(); }));
   },
   async dev() {
     if (!me) return location.hash = 'account';
@@ -195,7 +193,10 @@ function login(email = '', mode = 'login') {
   };
 }
 async function start() {
-  const c = await (await fetch('/api?a=config')).json();
+  const configResponse = await fetch('/api?a=config');
+  if (!configResponse.ok) throw new Error('تعذر الاتصال بإعدادات المتجر');
+  const c = await configResponse.json();
+  if (!c.url || !c.key) throw new Error('إعدادات Supabase غير مكتملة على الاستضافة');
   sb = supabase.createClient(c.url, c.key);
   let settingRows = [];
   try { settingRows = await q(sb.from('nexora_settings').select('*')); }
@@ -210,13 +211,18 @@ async function start() {
   document.documentElement.style.setProperty('--c', settings.primary_color);
   const session = (await sb.auth.getSession()).data.session;
   document.body.classList.toggle('out', !session);
-  if (!session) return login();
-  await api('bootstrap', {});
+  me = null;
+  if (session) {
+    await api('bootstrap', {});
+    const user = session.user;
+    if (user) me = await q(sb.from('nexora_profiles').select('*').eq('id', user.id).single());
+  }
   cats = await q(sb.from('nexora_categories').select('*').order('sort_order'));
-  const user = session.user;
-  if (user) me = await q(sb.from('nexora_profiles').select('*').eq('id', user.id).single());
-  const nav = document.querySelector('a[href="#admin"]'); nav.hidden = !['super_admin', 'admin', 'moderator'].includes(me.role);
-  onhashchange = render; render();
+  const nav = document.querySelector('a[href="#admin"]');
+  nav.hidden = !['super_admin', 'admin', 'moderator'].includes(me?.role);
+  onhashchange = render;
+  if (location.hash === '#account' && !me) login();
+  else render();
 }
 run(start);
 
