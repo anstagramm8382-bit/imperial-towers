@@ -1007,13 +1007,11 @@ const pages = {
     for (const a of await q(sb.from('nexora_apps').select(APPS).eq('owner_id', me.id))) {
       const d = document.createElement('div'); d.className = 'card';
       d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${(a.nexora_app_versions || []).map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
-      d.append(btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
-        btn('إيقاف التطبيق', async () => { if (confirm('إيقاف التطبيق وإخفاؤه من المتجر؟')) { await api('delete_app', { id: a.id }); render(); } }));
       const updateInput=document.createElement('input');
       updateInput.type='file'; updateInput.accept='.apk,application/vnd.android.package-archive'; updateInput.hidden=true;
       updateInput.onchange=()=>run(async()=>{
         const file=updateInput.files?.[0]; if(!file)return;
-        if(!/\\.apk$/i.test(file.name)||file.size<100||file.size>500*1024*1024)throw new Error('اختر ملف APK صالحاً بحجم لا يتجاوز 500 ميغابايت.');
+        if(!/\.apk$/i.test(file.name)||file.size<100||file.size>500*1024*1024)throw new Error('اختر ملف APK صالحاً بحجم لا يتجاوز 500 ميغابايت.');
         const updateButton=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('رفع تحديث'));
         if(updateButton){updateButton.disabled=true;updateButton.textContent='جارٍ رفع التحديث…';}
         try{
