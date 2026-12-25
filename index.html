@@ -276,6 +276,35 @@ header{display:flex;gap:14px;align-items:center}
 @media(max-width:900px){.admin-shell{grid-template-columns:1fr}.admin-side{padding:14px}.admin-nav{display:flex;overflow:auto}.admin-nav button{flex:0 0 auto}.admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.admin-heading{padding:18px;gap:12px}.admin-welcome{padding:19px;border-radius:20px}.admin-welcome-mark{width:64px;height:64px;border-radius:20px;font-size:25px}.admin-stats-rich{gap:9px}.admin-stat-rich{min-height:135px;padding:13px}.admin-stat-rich strong{font-size:26px}.admin-insight-strip{grid-template-columns:1fr;gap:8px}.admin-insight-strip>div{padding:13px 15px}.admin-nav{gap:6px}.admin-nav button{font-size:12px}}
 
+
+/* Personal account and workspace separation */
+.profile-hero{display:flex;align-items:center;gap:20px;padding:30px;border-radius:26px;border:1px solid #c7a96a44;background:radial-gradient(circle at 12% 20%,#c7a96a22,transparent 34%),linear-gradient(120deg,#172a43,#0b1524 75%);box-shadow:0 22px 55px #0004;margin:18px 0}
+.profile-avatar{width:82px;height:82px;display:grid;place-items:center;border-radius:25px;background:linear-gradient(145deg,#e4ce9c,#987640);color:#142033;font-size:34px;font-weight:900;box-shadow:0 12px 30px #c6a76a35}
+.profile-identity{min-width:0;flex:1}.profile-kicker{display:block;color:#d5b978;font-size:10px;font-weight:800;letter-spacing:1.8px}
+.profile-identity h1{font-size:clamp(24px,4vw,34px);margin:6px 0;color:#f5f2ea}.profile-identity p{margin:0;color:#aab8ca;font-size:13px;overflow-wrap:anywhere}.profile-identity p span{color:#e2c98f}
+.profile-status{font-size:11px;color:#8fe0bd;background:#17382f;border:1px solid #4bb88a55;border-radius:30px;padding:8px 12px;white-space:nowrap}
+.profile-card,.profile-switch-card{padding:25px;border-radius:23px;border:1px solid #b9a16c35;background:linear-gradient(145deg,#14243a,#0d1726);box-shadow:0 16px 42px #0003;margin:16px 0}
+.profile-card-head,.profile-switch-card{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.profile-card h2,.profile-switch-card h2{font-size:21px;margin:5px 0;color:#f2eee5}.profile-card p,.profile-switch-card p{color:#9eafc4;font-size:12px;margin:0}
+.profile-symbol{width:50px;height:50px;display:grid;place-items:center;border-radius:16px;background:#c6a76a20;color:#e3ca91;font-size:23px}
+.profile-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.profile-form label{display:grid;gap:8px;color:#b9c6d6;font-size:12px}.profile-form input{width:100%;min-width:0;padding:13px 14px;border-radius:13px;border:1px solid #34465d;background:#0a1422;color:#f5f4ef;outline:none}.profile-form input:focus{border-color:#c6a76a;box-shadow:0 0 0 3px #c6a76a20}.profile-form input:disabled{opacity:.65}
+.profile-save,.profile-admin-switch{border:1px solid #d6bd82;border-radius:14px;background:linear-gradient(110deg,#9d7b43,#d8bd7e);color:#111c2b;padding:13px 18px;font-weight:800;cursor:pointer}
+.profile-form small{align-self:center;color:#e1bf7e;font-size:12px}
+.profile-admin-switch{display:flex;align-items:center;gap:13px;min-width:min(100%,290px);text-align:right}.profile-admin-switch>span:first-child{font-size:24px}.profile-admin-switch b,.profile-admin-switch small{display:block}.profile-admin-switch small{font-size:10px;font-weight:500;opacity:.75;margin-top:4px}.profile-admin-switch i{font-style:normal;font-size:20px;margin-right:auto}
+.profile-user-note{color:#9fb0c4;border:1px solid #354a63;border-radius:13px;padding:12px 16px}
+.admin-switch-personal{margin-right:12px;border:1px solid #c9ad704d;background:#c9ad7017;color:#e5cf9e;border-radius:11px;padding:9px 12px;font-size:11px;cursor:pointer;white-space:nowrap}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:17px;margin:18px 0}
+.tile{display:flex;align-items:center;gap:15px;min-width:0;padding:17px;border:1px solid #31445d;border-radius:20px;background:linear-gradient(145deg,#172a42,#101b2b 75%);box-shadow:0 12px 28px #0003;transition:transform .2s,border-color .2s,box-shadow .2s}
+.tile:hover{transform:translateY(-4px);border-color:#c6a76a99;box-shadow:0 18px 36px #0005}
+.tile .ic{width:64px;height:64px;flex:none;border-radius:17px;object-fit:cover;background:#223b59;box-shadow:0 7px 18px #0003}
+.tile span{min-width:0}.tile b,.tile em,.tile small{display:block}.tile b{font-size:15px;color:#f4f1e9}.tile em{font-size:11px;color:#9fb0c4;font-style:normal;margin:6px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile small{font-size:10px;color:#d4b978}
+.banner{border:1px solid #c6a76a55;border-radius:25px;box-shadow:0 18px 45px #0004;overflow:hidden}
+nav[aria-label="التنقل الرئيسي"]{gap:10px}
+nav[aria-label="التنقل الرئيسي"] a{border-radius:14px;padding:11px 15px;transition:background .2s,border-color .2s}
+nav[aria-label="التنقل الرئيسي"] a[aria-current="page"],nav[aria-label="التنقل الرئيسي"] a.active{background:#c6a76a20;border:1px solid #c6a76a55;color:#e8d5a8}
+@media(max-width:650px){.profile-hero{padding:19px;gap:13px;flex-wrap:wrap}.profile-avatar{width:62px;height:62px;border-radius:19px;font-size:26px}.profile-status{margin-right:auto}.profile-form{grid-template-columns:1fr}.profile-card,.profile-switch-card{padding:18px}.profile-switch-card{align-items:flex-start;flex-direction:column}.profile-admin-switch{width:100%}.admin-switch-personal{margin:8px 0 0}.apps{grid-template-columns:1fr;gap:11px}.tile{padding:13px}.tile .ic{width:55px;height:55px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
@@ -330,8 +359,36 @@ const pages = {
   },
   async account() {
     if (!me) return login();
-    view.innerHTML = `<div class="card"><h2>حسابي</h2><p>${esc(me.display_name)} — ${esc(me.role)}</p></div>`;
-    if (['super_admin', 'admin', 'moderator'].includes(me.role)) view.append(btn('فتح لوحة الإدارة', () => { location.hash = 'admin'; }));
+    const isAdmin = ['super_admin','admin','moderator'].includes(me.role);
+    const roleLabel = me.role === 'super_admin' ? 'مالك المتجر' : me.role === 'admin' ? 'مدير' : me.role === 'moderator' ? 'مشرف' : me.role === 'developer' ? 'مطور' : 'مستخدم';
+    view.innerHTML = `
+      <section class="profile-hero">
+        <div class="profile-avatar">${esc((me.display_name||'م').slice(0,1).toUpperCase())}</div>
+        <div class="profile-identity"><span class="profile-kicker">IRAQ STORE · MY ACCOUNT</span><h1>${esc(me.display_name||'مستخدم')}</h1><p>${esc(me.email||'')} · <span>${roleLabel}</span></p></div>
+        <span class="profile-status">● حساب نشط</span>
+      </section>
+      <section class="profile-card">
+        <div class="profile-card-head"><div><span class="profile-kicker">PERSONAL SPACE</span><h2>بياناتي الشخصية</h2><p>عدّل الاسم الظاهر للآخرين. بريد الدخول لا يتغير من هنا.</p></div><span class="profile-symbol">♙</span></div>
+        <form id="profile-form" class="profile-form">
+          <label>الاسم الظاهر<input id="profile-name" maxlength="80" required value="${esc(me.display_name||'')}" placeholder="اكتب اسمك"></label>
+          <label>البريد الإلكتروني<input value="${esc(me.email||'')}" readonly disabled></label>
+          <button type="submit" class="profile-save">حفظ التغييرات</button>
+          <small id="profile-feedback" aria-live="polite"></small>
+        </form>
+      </section>
+      <section class="profile-switch-card">
+        <div><span class="profile-kicker">WORKSPACE SWITCHER</span><h2>مساحة العمل</h2><p>حسابك الشخصي منفصل عن أدوات إدارة المتجر.</p></div>
+        ${isAdmin ? '<button type="button" id="open-admin-workspace" class="profile-admin-switch"><span>▦</span><span><b>الانتقال إلى حساب الإدارة</b><small>لوحة التحكم وإدارة المتجر</small></span><i>←</i></button>' : '<div class="profile-user-note">أنت تستخدم المساحة الشخصية</div>'}
+      </section>`;
+    $('#profile-form').onsubmit = async e => {
+      e.preventDefault();
+      const name = $('#profile-name').value.trim();
+      if(name.length<2) return $('#profile-feedback').textContent='الاسم يجب أن يتكون من حرفين على الأقل.';
+      const submit=$('#profile-form button[type=submit]'); submit.disabled=true; submit.textContent='جار الحفظ…';
+      try { const result=await api('profile_update',{display_name:name}); me.display_name=result.profile.display_name; render(); }
+      catch(error) { $('#profile-feedback').textContent=error.message||'تعذر حفظ البيانات'; submit.disabled=false; submit.textContent='حفظ التغييرات'; }
+    };
+    if(isAdmin) $('#open-admin-workspace').onclick=()=>{location.hash='admin';};
     view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); me = null; document.body.classList.add('out'); render(); }));
   },
   async dev() {
@@ -410,7 +467,7 @@ const pages = {
         <div class="admin-nav" id="admin-nav">${tabs.map(([id,ico,label])=>`<button type="button" data-admin-tab="${id}" class="${id==='overview'?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</div>
       </aside>
       <section class="admin-main">
-        <div class="admin-heading"><div><span class="admin-eyebrow">IRAQ STORE / ADMINISTRATION</span><h1>مركز التحكم</h1><p>لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">مدير النظام · ${esc(me.role)}</small></span></div></div>
+        <div class="admin-heading"><div><span class="admin-eyebrow">IRAQ STORE / ADMINISTRATION</span><h1>مركز التحكم</h1><p>لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.</p></div><div class="admin-user"><span class="admin-avatar">${esc((me.display_name||'A').slice(0,1))}</span><span>${esc(me.display_name||'مدير المتجر')}<small style="display:block;color:#8fa7c4;font-size:11px">مساحة الإدارة</small></span><button type="button" class="admin-switch-personal" onclick="location.hash='account'">حسابي الشخصي ↗</button></div></div>
         <section class="admin-welcome"><div><span class="admin-eyebrow">لوحة القيادة الرئيسية</span><h2>أهلاً بك، ${esc(me.display_name||'مدير المتجر')}</h2><p>تابع حالة المتجر واتخذ قرارات الإدارة من مساحة عمل واحدة.</p></div><div class="admin-welcome-mark">IS<span>CONTROL</span></div></section>
         <div class="admin-stats admin-stats-rich">
           ${metrics.map(([ico,label,value,note,tone])=>`<article class="admin-stat admin-stat-rich ${tone}"><div class="admin-stat-top"><span class="admin-stat-icon">${ico}</span><small>${label}</small></div><strong>${value}</strong><span>${note}</span></article>`).join('')}
