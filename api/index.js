@@ -85,14 +85,14 @@ const ownedApkKey=(key,userId)=>{
  try{const u=new URL(key);return u.hostname.endsWith('.public.blob.vercel-storage.com')&&u.pathname.startsWith('/apks/'+userId+'/')&&/\.apk$/i.test(u.pathname);}
  catch{return false;}
 };
-async function signed(key,upload=false,download=false){
+async function signed(key,upload=false,download=false,expiresIn=180){
  const storage=setup().storage.from(STORAGE_BUCKET);
  if(upload){
   const {data,error}=await storage.createSignedUploadUrl(key);
   if(error)throw error;
   return data.signedUrl;
  }
- const {data,error}=await storage.createSignedUrl(key,180,download?{download:true}:undefined);
+ const {data,error}=await storage.createSignedUrl(key,expiresIn,download?{download:true}:undefined);
  if(error)throw error;
  return data.signedUrl;
 }
@@ -121,6 +121,15 @@ async function actor(req){
   if(error)throw error;p=updated;
  }
  return {user:data.user,profile:p};
+}
+async function developerAppLimit(profile){
+ const {data:setting,error:settingError}=await db.from('nexora_settings').select('value').eq('key','max_apps_per_developer').maybeSingle();
+ if(settingError)throw settingError;
+ const raw=Number(setting?.value ?? 10);
+ const limit=Number.isFinite(raw)?Math.max(1,Math.min(1000,Math.floor(raw))):10;
+ const {count,error}=await db.from('nexora_apps').select('id',{count:'exact',head:true}).eq('owner_id',profile.id);
+ if(error)throw error;
+ return {limit,count:count||0};
 }
 function can(p,permission){return p?.role==='super_admin'||(p?.role==='admin'&&(p.permissions||[]).includes(permission))||(p?.role==='moderator'&&['apps','reports'].includes(permission));}
 function requirePermission(p,permission){if(!can(p,permission))throw Object.assign(Error('غير مصرح'),{status:403});}
@@ -254,7 +263,7 @@ module.exports=async function(req,res){
    const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
    return send(res,200,{ok:true,selected:meta.github_selected_repository});
   }
-  if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
+  if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('cache-control','public, max-age=300, stale-while-revalidate=600');res.setHeader('location',await signed(k,false,false,3600));return res.end();}
   if(a==='blob_upload'){
    const {handleUpload}=await import('@vercel/blob/client');
    const result=await handleUpload({
@@ -319,6 +328,10 @@ module.exports=async function(req,res){
   if(a==='become_developer'){if(p.role!=='user')return send(res,400,{error:'الحساب لا يحتاج تفعيل مطور'});const {error}=await client.from('nexora_profiles').update({role:'developer'}).eq('id',p.id);if(error)throw error;await audit(p,'become_developer',p.id);return send(res,200,{ok:true});}
   if(a==='upload_url'||a==='image_url'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
+   if(a==='upload_url'&&p.role!=='super_admin'){
+    const quota=await developerAppLimit(p);
+    if(quota.count>=quota.limit)return send(res,409,{error:`وصلت إلى الحد الأقصى وهو ${quota.limit} تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.`,limit:quota.limit,count:quota.count});
+   }
    const image=a==='image_url',types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'},type=image?b.type:'application/vnd.android.package-archive';
    if(image&&!types[type])return send(res,400,{error:'نوع الصورة غير مدعوم'});
    const size=Number(b.size);if(!Number.isFinite(size)||size<1||size>(image?8:500)*1024*1024)return send(res,400,{error:image?'حجم الصورة غير صالح':'الحد الأقصى لملف APK هو 500 ميغابايت'});
@@ -329,6 +342,10 @@ module.exports=async function(req,res){
   if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
   if(a==='submit'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
+   if(p.role!=='super_admin'){
+    const quota=await developerAppLimit(p);
+    if(quota.count>=quota.limit)return send(res,409,{error:`وصلت إلى الحد الأقصى وهو ${quota.limit} تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.`,limit:quota.limit,count:quota.count});
+   }
    const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'مفتاح APK غير صالح أو لا يخص حسابك'});
    const x=await apkInfo(k);const sha=x.sha256;
    let iconUrl=null;
