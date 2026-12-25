@@ -98,12 +98,45 @@ module.exports=async function(req,res){
   applyCors(req,res);
   if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
   const url=new URL(req.url,'https://iraq-store.local'),a=url.searchParams.get('a');
+  if(a==='github_callback'){
+   if(req.method!=='GET')return send(res,405,{error:'Method not allowed'});
+   const state=verifyGithubState(url.searchParams.get('state'));
+   const installationId=clean(url.searchParams.get('installation_id'));
+   if(!state||!/^\d+$/.test(installationId)||url.searchParams.get('setup_action')!=='install')return send(res,400,{error:'تعذر التحقق من عملية ربط GitHub'});
+   const jwt=await githubAppJwt();
+   const installation=await githubRequest('/app/installations/'+installationId,jwt);
+   const account=installation.account||{};
+   const {data:user,error:ue}=await setup().auth.admin.getUserById(state.uid);
+   if(ue||!user)throw Object.assign(Error('الحساب الذي بدأ الربط غير موجود'),{status:401});
+   const appMeta={...(user.app_metadata||{}),github_app_installation_id:Number(installationId),github_account_login:account.login||'',github_account_type:account.type||'',github_connected_at:new Date().toISOString()};
+   const {error:up}=await setup().auth.admin.updateUserById(state.uid,{app_metadata:appMeta});
+   if(up)throw up;
+   const front=new URL(process.env.STORE_FRONTEND_URL||'https://anstagramm8382-bit.github.io/imperial-towers/');
+   front.searchParams.set('github','connected');front.hash='dev';
+   res.statusCode=302;res.setHeader('location',front.toString());res.setHeader('cache-control','no-store');return res.end();
+  }
   if(a==='config'){
    const missing=['SUPABASE_URL','SUPABASE_ANON_KEY'].filter(k=>!process.env[k]);
    if(missing.length)return send(res,500,{error:'Server configuration incomplete: '+missing.join(', ')});
    return send(res,200,{url:process.env.SUPABASE_URL,key:process.env.SUPABASE_ANON_KEY});
   }
   const b=await readBody(req),client=setup();
+  if(a==='github_connect'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة لحسابات المطورين فقط'});
+   const slug=clean(process.env.GITHUB_APP_SLUG);
+   if(!slug)throw Object.assign(Error('إعداد GITHUB_APP_SLUG غير مكتمل'),{status:503});
+   return send(res,200,{url:'https://github.com/apps/'+encodeURIComponent(slug)+'/installations/new?state='+encodeURIComponent(githubState(profile.id))});
+  }
+  if(a==='github_status'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   const {data:user,error}=await client.auth.admin.getUserById(profile.id);
+   if(error)throw error;
+   const m=user?.app_metadata||{};
+   return send(res,200,{connected:!!m.github_app_installation_id,account:m.github_account_login||'',accountType:m.github_account_type||'',installationId:m.github_app_installation_id||null});
+  }
   if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
   if(a==='blob_upload'){
    const {handleUpload}=await import('@vercel/blob/client');
