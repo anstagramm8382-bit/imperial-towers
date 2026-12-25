@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",
-    "app-info-parser": "1.1.6"
+    "app-info-parser": "1.1.6",
+    "@vercel/blob": "^3.0.0"
   }
 }
