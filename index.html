@@ -350,6 +350,71 @@ nav[aria-label="التنقل الرئيسي"] a[aria-current="page"],nav[aria-la
 #build-version:before{content:"";width:7px;height:7px;border-radius:50%;background:#d7b46a;box-shadow:0 0 0 4px #d7b46a20}
 @media(max-width:600px){header{flex-wrap:wrap}#build-version{order:3;margin-inline-start:auto}header input{min-width:100%}}
 
+
+/* Device compatibility pass — IRAQ STORE */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;overflow-x:clip}
+img,video,canvas,svg{max-width:100%;height:auto}
+button,input,select,textarea{min-width:0;max-width:100%}
+#view,.admin-shell,.admin-main,.admin-panel,.admin-side,.profile-card,.profile-hero{min-width:0;max-width:100%}
+.admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-table{width:100%;min-width:560px}
+.admin-row,.admin-panel-head,.admin-heading,.profile-hero,.profile-form{min-width:0}
+.admin-row>*{max-width:100%}
+input[type=file]{width:100%;min-height:48px;padding:10px;background:#0a1423;border:1px dashed #45617f;border-radius:13px}
+progress{display:block;width:100%;height:10px;overflow:hidden;border-radius:99px}
+@media(max-width:900px){
+  main{padding-inline:clamp(12px,3vw,24px)}
+  .admin-shell{grid-template-columns:minmax(0,1fr)}
+  .admin-side{position:static}
+  .admin-nav{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+  .admin-nav button{flex:0 0 auto}
+  .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  header{gap:8px;padding:11px 12px}
+  #brand{font-size:17px;white-space:normal}
+  #find{flex:1 1 100%;width:100%}
+  main{padding:14px 12px 120px}
+  .apps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .apps .tile{min-height:190px;padding:12px}
+  .apps .tile .ic{width:62px;height:62px}
+  .hero{grid-auto-columns:minmax(220px,82vw)}
+  .admin-stats{gap:9px}
+  .admin-stat{padding:13px}
+  .admin-stat strong{font-size:clamp(20px,6vw,27px)}
+  .admin-panel{padding:12px}
+  .admin-panel-head{align-items:flex-start;flex-wrap:wrap}
+  .admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-actions button{width:100%;white-space:normal}
+  .top{align-items:flex-start;gap:12px;padding:13px}
+  .top .ic{width:68px;height:68px}
+  .facts{gap:5px}
+  .facts span{font-size:12px;min-width:0}
+  .facts b{font-size:16px;overflow-wrap:anywhere}
+  .shots img{height:clamp(180px,58vw,280px);width:auto;max-width:85vw;object-fit:cover}
+  .login{width:calc(100% - 24px)}
+  .auth-shell{padding:24px 18px}
+  nav{bottom:max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px);gap:3px;padding:6px}
+  nav a{min-width:0;font-size:11px;padding:6px 2px}
+}
+@media(max-width:370px){
+  .apps{grid-template-columns:minmax(0,1fr)}
+  .apps .tile{min-height:0;display:flex;flex-direction:row;align-items:center;text-align:right}
+  .apps .tile .ic{width:58px;height:58px}
+  .admin-stats{grid-template-columns:minmax(0,1fr)}
+  .auth-brand img{width:52px;height:52px}
+  .auth-brand h1{font-size:18px}
+  nav a{font-size:10px}
+}
+@media(min-width:1200px){
+  main{padding-inline:34px}
+  .admin-shell{grid-template-columns:260px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="رقم النسخة المنشورة">تحديث 03</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
@@ -442,23 +507,26 @@ const pages = {
       view.innerHTML = '<p>بالتفعيل تقر بأنك تملك حقوق ما ترفعه وتأذن للمتجر بتوزيعه.</p>';
       return view.append(btn('تفعيل حساب المطور', async () => { await api('become_developer'); location.reload(); }));
     }
-    view.innerHTML = `<form><label>ملف APK <input id="f" type="file" accept=".apk"></label><label>أيقونة (اختياري) <input id="i" type="file" accept="image/png,image/jpeg,image/webp"></label><input id="n" placeholder="الاسم (يُستخرج تلقائياً إن تُرك فارغاً)"><input id="dn" placeholder="اسم المطور"><label>صور التطبيق (حتى 6، للتطبيق الجديد) <input id="sh" type="file" multiple accept="image/png,image/jpeg,image/webp"></label><select id="c">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><textarea id="d" placeholder="الوصف"></textarea><progress id="g" max="1" value="0"></progress><div id="pv" class="card">اختر ملف APK لعرض بياناته قبل الإرسال</div></form>`;
+    view.innerHTML = `<form><label>ملف APK <input id="f" type="file" accept=".apk,application/vnd.android.package-archive"></label><label>أيقونة (اختياري) <input id="i" type="file" accept="image/png,image/jpeg,image/webp"></label><input id="n" placeholder="الاسم (يُستخرج تلقائياً إن تُرك فارغاً)"><input id="dn" placeholder="اسم المطور"><label>صور التطبيق (حتى 6، للتطبيق الجديد) <input id="sh" type="file" multiple accept="image/png,image/jpeg,image/webp"></label><select id="c">${cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><textarea id="d" placeholder="الوصف"></textarea><progress id="g" max="1" value="0"></progress><div id="pv" class="card">اختر ملف APK لعرض بياناته قبل الإرسال</div></form>`;
     let uploaded = null, pick = 0;
     $('#f').onchange = () => run(async () => {
-      const f = $('#f').files[0], mine = ++pick, box = $('#pv'); uploaded = null; if (!f) return;
-      box.textContent = 'جار الرفع وقراءة البيانات…';
+      const f = $('#f').files[0], mine = ++pick, box = $('#pv'); uploaded = null; $('#g').value = 0; if (!f) return;
+      if (!/\.apk$/i.test(f.name) || f.size < 100 || f.size > 300 * 1024 * 1024) {
+        $('#f').value = ''; box.textContent = 'ملف غير صالح: اختر APK بحجم أقل من 300 ميغابايت.'; throw new Error('امتداد APK أو حجم الملف غير صالح');
+      }
+      box.textContent = 'جار التحقق من الملف ورفعه…';
       try {
-      const { key, url } = await api('upload_url', { size: f.size });
+      const { key, url } = await api('upload_url', { size: f.size, type: f.type || 'application/vnd.android.package-archive' });
       await new Promise((ok, no) => {
         const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('content-type', 'application/vnd.android.package-archive');
         x.upload.onprogress = e => $('#g').value = e.loaded / e.total;
-        x.onload = () => x.status < 300 ? ok() : no(new Error('فشل الرفع')); x.onerror = () => no(new Error('انقطع الرفع')); x.send(f);
+        x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error('فشل الرفع: HTTP ' + x.status)); x.onerror = () => no(new Error('انقطع الرفع')); x.onabort = () => no(new Error('تم إلغاء الرفع')); x.send(f);
       });
         const x = await api('inspect', { key });
         if (mine !== pick) return;
         uploaded = key;
         if (!$('#n').value) $('#n').value = x.name || '';
-        box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p>${x.signed ? '' : '<p>تنبيه: التحقق الآلي من توقيع APK غير مفعّل بعد؛ سيخضع الملف لمراجعة الإدارة.</p>'}`;
+        box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p><p class="admin-chip pending">تم فحص بنية الملف فقط — التوقيع والتطبيق يحتاجان مراجعة قبل النشر.</p>`;
       } catch (e) { box.textContent = 'تعذرت قراءة الملف، اختره مجدداً'; $('#f').value = ''; throw e; }
     });
     view.append(btn('إرسال للمراجعة', async () => {
