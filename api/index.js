@@ -134,8 +134,14 @@ async function apkInfo(key){
 }
 function applyCors(req,res){
  const origin=String(req.headers.origin||'');
+ let trustedVercelOrigin=false;
+ try{
+  const parsed=new URL(origin);
+  trustedVercelOrigin=parsed.protocol==='https:' &&
+   /^imperial-towers(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(parsed.hostname);
+ }catch{}
  const allowed=new Set(['https://anstagramm8382-bit.github.io',process.env.STORE_ORIGIN].filter(Boolean));
- if(allowed.has(origin)) res.setHeader('access-control-allow-origin',origin);
+ if(allowed.has(origin)||trustedVercelOrigin) res.setHeader('access-control-allow-origin',origin);
  res.setHeader('vary','Origin');
  res.setHeader('access-control-allow-methods','GET, POST, OPTIONS');
  res.setHeader('access-control-allow-headers','Content-Type, Authorization');
