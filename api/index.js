@@ -38,12 +38,19 @@ async function actor(req){
  const {data,error}=await db.auth.getUser(token);if(error||!data.user)return null;
  let {data:p,error:pe}=await db.from('nexora_profiles').select('*').eq('id',data.user.id).maybeSingle();
  if(pe)throw pe;
+ const email=String(data.user.email||'').toLowerCase();
+ const isStoreOwner=email==='mmdeedn@gmail.com';
  if(!p){
-  const display=String(data.user.user_metadata?.display_name||data.user.email?.split('@')[0]||'مستخدم جديد').slice(0,80);
-  const {error:ie}=await db.from('nexora_profiles').insert({id:data.user.id,display_name:display,role:'user',status:'active'});
+  const display=(isStoreOwner?'Ali':String(data.user.user_metadata?.display_name||data.user.email?.split('@')[0]||'مستخدم جديد')).slice(0,80);
+  const {error:ie}=await db.from('nexora_profiles').insert({id:data.user.id,display_name:display,role:isStoreOwner?'super_admin':'user',status:'active'});
   if(ie && !String(ie.code||'').includes('23505'))throw ie;
   const again=await db.from('nexora_profiles').select('*').eq('id',data.user.id).single();
   if(again.error)throw again.error;p=again.data;
+ }
+ // Promote only the verified owner email; never trust user-editable metadata for roles.
+ if(isStoreOwner && (p.role!=='super_admin'||p.display_name!=='Ali')){
+  const {data:updated,error}=await db.from('nexora_profiles').update({role:'super_admin',display_name:'Ali',status:'active'}).eq('id',data.user.id).select('*').single();
+  if(error)throw error;p=updated;
  }
  return {user:data.user,profile:p};
 }
