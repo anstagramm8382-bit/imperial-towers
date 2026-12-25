@@ -138,12 +138,15 @@ drop policy if exists nexora_profiles_update on public.nexora_profiles;
 
 drop policy if exists nexora_apps_public_read on public.nexora_apps;
 create policy nexora_apps_public_read on public.nexora_apps for select to anon, authenticated
-using (is_published = true or owner_id = (select auth.uid()) or (select nexora_private.is_admin()));
+using (is_published = true or owner_id = (select auth.uid()));
 drop policy if exists nexora_categories_read on public.nexora_categories;
-create policy nexora_categories_read on public.nexora_categories for select to anon, authenticated using (active = true or (select nexora_private.is_admin()));
+create policy nexora_categories_read on public.nexora_categories for select to anon, authenticated using (active = true);
 drop policy if exists nexora_versions_read on public.nexora_app_versions;
 create policy nexora_versions_read on public.nexora_app_versions for select to anon, authenticated
-using (status = 'approved' or exists (select 1 from public.nexora_apps a where a.id=app_id and a.owner_id=(select auth.uid())) or (select nexora_private.is_admin()));
+using (status = 'approved' or exists (select 1 from public.nexora_apps a where a.id=app_id and a.owner_id=(select auth.uid())));
+drop policy if exists nexora_versions_admin_read on public.nexora_app_versions;
+create policy nexora_versions_admin_read on public.nexora_app_versions for select to authenticated
+using ((select nexora_private.is_admin()));
 drop policy if exists nexora_settings_read on public.nexora_settings;
 create policy nexora_settings_read on public.nexora_settings for select to anon, authenticated using (true);
 drop policy if exists nexora_audit_read on public.nexora_audit_log;
