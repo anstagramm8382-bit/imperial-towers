@@ -46,7 +46,8 @@ const run = async f => { try { await f(); } catch (e) { alert(navigator.onLine ?
 const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => run(async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }); return b; };
 const APPS = '*, nexora_app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
 const latest = a => a.app_versions.filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
-const head = a => `${a.icon_url ? `<img src="${esc(a.icon_url)}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
+const mediaUrl = k => /^https?:\\/\\//i.test(String(k || '')) ? k : `/api?a=media&k=${encodeURIComponent(k || '')}`;
+const head = a => `${a.icon_url ? `<img src="${esc(mediaUrl(a.icon_url))}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
 function cards(list, parent) {
   const g = document.createElement('div'); g.className = 'grid';
   for (const a of list) {
@@ -343,7 +344,7 @@ extend('admin', async () => {
 
 // NEXORA STORE © Ali Khalid Al-Mamouri — storefront
 let scores = {};
-const icon = a => a.icon_url ? `<img class="ic" src="${esc(a.icon_url)}" alt="">` : `<span class="ic">${esc(a.name[0])}</span>`;
+const icon = a => a.icon_url ? `<img class="ic" src="${esc(mediaUrl(a.icon_url))}" alt="">` : `<span class="ic">${esc(a.name[0])}</span>`;
 const stars = id => scores[id] ? `★ ${(scores[id].sum / scores[id].n).toFixed(1)}` : 'جديد';
 const tile = a => `<a class="tile" href="#app/${a.id}">${icon(a)}<span><b>${esc(a.name)}</b><em>${esc(a.summary)}</em><small>${stars(a.id)} · الإصدار ${esc(latest(a)?.version_name)} · ${a.download_count} تحميل</small></span></a>`;
 function cards(list, parent) { parent.insertAdjacentHTML('beforeend', list.length ? `<div class="apps">${list.map(tile).join('')}</div>` : '<p>لا توجد تطبيقات هنا بعد</p>'); }
