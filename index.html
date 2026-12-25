@@ -948,8 +948,8 @@ start().catch(e => {
 const el = (tag, text, parent = view) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
 async function uploadImage(file) {
   const { key, url } = await api('image_url', { type: file.type, size: file.size });
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': file.type }, body: file });
-  if (!r.ok) throw new Error('فشل رفع الصورة');
+  const r = await fetch(url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
+  if (!r.ok) throw new Error(`فشل رفع الصورة (${r.status})`);
   return key;
 }
 function picker(label, multiple, done) {
