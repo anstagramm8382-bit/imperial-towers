@@ -86,8 +86,6 @@ as $$
 $$;
 revoke all on function private.nexora_is_admin() from public, anon;
 grant execute on function private.nexora_is_admin() to anon, authenticated;
-revoke all on function public.nexora_create_profile() from public, anon, authenticated;
-
 create or replace function public.nexora_create_profile()
 returns trigger language plpgsql security definer
 set search_path = ''
