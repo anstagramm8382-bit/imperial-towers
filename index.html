@@ -570,9 +570,81 @@ nav[aria-label="التنقل الرئيسي"] a.active,nav[aria-label="التن�
 .github-guide .github-step p{margin:5px 0 0;color:#aebfd5;font-size:13px;line-height:1.8}
 .github-guide-btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:9px;padding:9px 15px;border:1px solid #55b9ed;border-radius:11px;background:linear-gradient(120deg,#087de5,#13a6c9);color:#fff;font-weight:800;text-decoration:none}
 .github-guide-btn.secondary{background:#24364e;border-color:#526b89}
-#route-progress{position:fixed;z-index:10000;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#168cff,#35d4e9,#168cff);background-size:200% 100%;animation:route-progress-flow 1.1s linear infinite;box-shadow:0 0 12px #168cff88}#route-progress[hidden]{display:none}.page-loading{padding:24px 16px;text-align:center;color:#a9c5e5;border:1px solid #2b4563;border-radius:16px;background:#101d30}@keyframes route-progress-flow{from{background-position:100% 0}to{background-position:-100% 0}}</style>
+#route-progress{position:fixed;z-index:10000;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#168cff,#35d4e9,#168cff);background-size:200% 100%;animation:route-progress-flow 1.1s linear infinite;box-shadow:0 0 12px #168cff88}#route-progress[hidden]{display:none}.page-loading{padding:24px 16px;text-align:center;color:#a9c5e5;border:1px solid #2b4563;border-radius:16px;background:#101d30}@keyframes route-progress-flow{from{background-position:100% 0}to{background-position:-100% 0}}
+/* IRAQ STORE — unified admin and personal account refresh v12 */
+.admin-shell{grid-template-columns:238px minmax(0,1fr);gap:18px;align-items:start}
+.admin-side{top:14px;padding:14px;border-radius:20px;background:linear-gradient(180deg,#14243a,#0c1727)}
+.admin-brand{padding:5px 4px 15px;margin-bottom:12px}.admin-nav{gap:5px}
+.admin-nav button{min-height:44px;padding:10px 11px;font-size:13px}
+.admin-main{display:grid;gap:14px}
+.admin-heading{margin:0;padding:17px 19px;border-radius:19px}
+.admin-heading h1{font-size:clamp(22px,3vw,30px)}
+.admin-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:142px;padding:20px 23px;border:1px solid #8e744a66;border-radius:20px;background:radial-gradient(circle at 85% 20%,#d7b46a22,transparent 34%),linear-gradient(120deg,#1a3048,#101b2b)}
+.admin-welcome h2{margin:5px 0;font-size:22px}.admin-welcome p{margin:0;color:#b6c5d8;font-size:13px}
+.admin-welcome-mark{display:grid;place-items:center;flex:0 0 82px;aspect-ratio:1;border:1px solid #d7b46a88;border-radius:23px;background:linear-gradient(145deg,#d7b46a,#927142);color:#152338;font-size:28px;font-weight:1000;box-shadow:0 12px 28px #0004}
+.admin-welcome-mark span{display:block;font-size:8px;letter-spacing:1.5px}
+.admin-stats-rich{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.admin-stat-rich{min-height:120px;padding:14px 15px;border-radius:17px}
+.admin-stat-top{display:flex;align-items:center;gap:8px;min-width:0}
+.admin-stat-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:10px;background:#ffffff0d;color:#d9c18c;font-size:16px}
+.admin-stat-rich strong{font-size:clamp(22px,2.4vw,30px);margin:7px 0 0}
+.admin-stat-rich>span:last-child{font-size:11px;color:#91a8c3}
+.admin-insight-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.admin-insight-strip>div{display:grid;gap:3px;padding:13px 15px;border:1px solid #2a405c;border-radius:15px;background:#101d2e}
+.admin-insight-strip small,.admin-insight-strip span{color:#93a7c0;font-size:11px}
+.admin-insight-strip strong{font-size:21px;color:#f0d99e}
+.admin-panel{padding:18px;border-radius:19px;background:rgba(15,27,44,.94)}
+.admin-panel-head{align-items:flex-start}.admin-panel-head h2{font-size:18px}
+.admin-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-row{padding:14px;border-radius:15px;background:#111f32;border-color:#293e58;box-shadow:none}
+.admin-row-main small{line-height:1.7}.admin-actions button{min-height:38px}
+.admin-user{font-size:12px}.admin-switch-personal{margin:0;padding:8px 10px;font-size:11px}
+.admin-empty{grid-column:1/-1}
+.profile-hero,.profile-card,.profile-switch-card{border:1px solid var(--store-stroke);border-radius:21px;background:linear-gradient(145deg,#142840,#0d192a);box-shadow:0 14px 35px #0003}
+.profile-hero{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:20px;margin:4px 0 14px}
+.profile-avatar{width:66px;height:66px;display:grid;place-items:center;flex:none;border-radius:21px;background:linear-gradient(135deg,#d7b46a,#9b7845);color:#142033;font-size:27px;font-weight:1000}
+.profile-identity{flex:1;min-width:0}.profile-identity h1{margin:3px 0;font-size:24px}.profile-identity p{margin:0;color:#9fb1c9;font-size:12px;overflow-wrap:anywhere}
+.profile-status{padding:7px 10px;border:1px solid #2e806d66;border-radius:99px;background:#123c3544;color:#77d8b6;font-size:11px;font-weight:800}
+.profile-card,.profile-switch-card{padding:18px;margin:0 0 13px}
+.profile-card-head,.profile-switch-card{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.profile-card-head h2,.profile-switch-card h2{margin:4px 0;font-size:18px}
+.profile-card-head p,.profile-switch-card p{margin:0;color:#9fb1c9;font-size:12px;line-height:1.8}
+.profile-symbol{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:14px;background:#ffffff0b;color:#d8bd7e;font-size:21px}
+.profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:17px}
+.profile-form label{min-width:0;font-size:12px}.profile-form input{width:100%;margin:0}
+.profile-save{grid-column:1/-1;min-height:46px}
+.profile-admin-switch{display:flex;align-items:center;gap:11px;max-width:100%;padding:11px 14px;text-align:right}
+.profile-admin-switch>span:nth-child(2){display:grid;gap:2px}.profile-admin-switch small{font-size:10px;color:#d6e7f6}.profile-admin-switch i{font-style:normal}
+.profile-user-note{padding:9px 12px;border:1px solid #2a405c;border-radius:12px;color:#9fb1c9;font-size:12px}
+#view>h3{margin:18px 0 8px;padding:0 2px;font-size:17px}
+#view>p{color:#b5c4d8;line-height:1.8}
+#view>.grid{margin:8px 0 16px}
+#view>.grid>.card{padding:15px;border-radius:15px}
+@media(max-width:900px){
+ .admin-shell{grid-template-columns:1fr;gap:12px}.admin-side{position:relative;top:auto}
+ .admin-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ .admin-nav button{justify-content:center;white-space:normal;text-align:center;font-size:12px}
+ .admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .admin-heading{padding:14px}.admin-heading p{font-size:12px}
+ .admin-welcome{min-height:112px;padding:15px}.admin-welcome h2{font-size:18px}.admin-welcome-mark{flex-basis:58px;border-radius:17px;font-size:21px}
+ .admin-insight-strip{grid-template-columns:1fr}
+ .admin-insight-strip>div{grid-template-columns:1fr auto;align-items:center}
+ .admin-insight-strip span{grid-column:1/-1}
+ .admin-panel{padding:12px}.admin-list{grid-template-columns:1fr}
+ .admin-row{gap:10px}.admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-actions button{font-size:11px;padding:8px 6px}
+ .admin-user{display:flex;white-space:normal}.admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .profile-hero{padding:15px;gap:11px}.profile-avatar{width:54px;height:54px;border-radius:17px}
+ .profile-identity h1{font-size:20px}.profile-status{margin-inline-start:auto}
+ .profile-card,.profile-switch-card{padding:14px}.profile-form{grid-template-columns:1fr}.profile-save{grid-column:auto}
+ .profile-switch-card{align-items:stretch;flex-direction:column}.profile-admin-switch{width:100%;justify-content:space-between}
+}
+@media(max-width:360px){.admin-stats-rich{gap:7px}.admin-stat-rich{padding:10px}.admin-stat-top small{font-size:10px}.admin-stat-icon{width:25px;height:25px}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 11</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 12</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
@@ -701,9 +773,9 @@ const pages = {
       uploadTab.setAttribute("aria-selected", String(!github));
       githubTab.setAttribute("aria-selected", String(github));
     };
-    uploadTab.onclick = () => showDeveloperSection("github");
+    uploadTab.onclick = () => showDeveloperSection("upload");
     githubTab.onclick = () => showDeveloperSection("github");
-    showDeveloperSection("upload");
+    showDeveloperSection("github");
 
     async function loadGithubRepositories() {
       githubRefresh.disabled = true;
