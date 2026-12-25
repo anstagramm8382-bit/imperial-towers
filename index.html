@@ -311,6 +311,13 @@ async function start() {
   onhashchange = render;
   render();
 }
+start().catch(e => {
+  document.body.classList.add('out');
+  view.innerHTML = '<section class="auth-shell" style="width:min(100% - 28px,460px)"><h2>تعذّر تشغيل المتجر</h2><p class="auth-sub"></p><button class="auth-submit" id="retry-start">إعادة المحاولة</button></section>';
+  view.querySelector('.auth-sub').textContent = e?.message || 'تحقق من اتصال الإنترنت ثم حاول مجدداً.';
+  view.querySelector('#retry-start').onclick = () => location.reload();
+});
+
 
 const el = (tag, text, parent = view) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e; };
 async function uploadImage(file) {
