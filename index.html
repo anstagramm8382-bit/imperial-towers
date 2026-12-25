@@ -120,7 +120,7 @@ const pages = {
       const d = document.createElement('div'); d.className = 'card';
       d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${(a.nexora_app_versions || []).map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
       d.append(btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
-        btn('حذف', async () => { if (confirm('حذف نهائي؟')) { await api('delete_app', { id: a.id }); render(); } }));
+        btn('إيقاف التطبيق', async () => { if (confirm('إيقاف التطبيق وإخفاؤه من المتجر؟')) { await api('delete_app', { id: a.id }); render(); } }));
       view.append(d);
     }
   },
@@ -133,13 +133,13 @@ const pages = {
     const act = (label, a, body) => btn(label, async () => { await api(a, body); render(); });
     section('بانتظار المراجعة');
     for (const v of await q(sb.from('nexora_app_versions').select('id,version_name,sha256, nexora_apps(name,package_name,developer_name,description)').eq('status', 'pending')))
-      row(`${v.apps.name} ${v.version_name}\n${v.apps.package_name} — ${v.apps.developer_name}\n${v.apps.description}\nSHA-256: ${v.sha256}`,
+      row(`${v.nexora_apps.name} ${v.version_name}\n${v.nexora_apps.package_name} — ${v.nexora_apps.developer_name}\n${v.nexora_apps.description}\nSHA-256: ${v.sha256}`,
         btn('تنزيل للفحص', async () => location.href = (await api('review_file', { id: v.id })).url),
         act('قبول', 'review', { id: v.id, approve: true }), btn('رفض', async () => { const f = await ask('رفض التطبيق', [['note', 'سبب الرفض', '']]); if (f) { await api('review', { id: v.id, approve: false, ...f }); render(); } }));
     section('التطبيقات');
     for (const a of await q(sb.from('nexora_apps').select('*').limit(100)))
       row(a.name, act(a.is_published ? 'إيقاف النشر' : 'إعادة النشر', 'flags', { id: a.id, is_published: !a.is_published }),
-        act(a.is_featured ? 'إلغاء التمييز' : 'تمييز', 'flags', { id: a.id, is_featured: !a.is_featured }), act('حذف', 'delete_app', { id: a.id }));
+        act(a.is_featured ? 'إلغاء التمييز' : 'تمييز', 'flags', { id: a.id, is_featured: !a.is_featured }), act('إيقاف التطبيق', 'delete_app', { id: a.id }));
     section('المستخدمون');
     for (const u of await q(sb.from('nexora_profiles').select('*').limit(100)))
       row(`${u.display_name} — ${u.role} — ${u.status}`, act(u.status === 'active' ? 'حظر' : 'فك الحظر', 'user_status', { id: u.id, status: u.status === 'active' ? 'banned' : 'active' }));
@@ -234,7 +234,7 @@ extend('admin', async () => {
   if (has('reports')) {
     el('h3', 'البلاغات');
     for (const r of await q(sb.from('nexora_reports').select('*, apps(name)').order('id', { ascending: false }).limit(50))) {
-      el('p', `${r.apps?.name ?? 'محذوف'} — ${r.reason} — ${r.details} — ${r.reporter_email} — القرار: ${r.decision ?? 'معلق'}`);
+      el('p', `${r.nexora_apps?.name ?? 'محذوف'} — ${r.reason} — ${r.details} — ${r.reporter_email} — القرار: ${r.decision ?? 'معلق'}`);
       if (!r.decision) view.append(btn('إيقاف التطبيق', async () => { await api('decide', { id: r.id, unpublish: true }); render(); }), ' ',
         btn('رفض البلاغ', async () => { await api('decide', { id: r.id }); render(); }));
     }
