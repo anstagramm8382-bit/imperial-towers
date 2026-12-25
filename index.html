@@ -27,7 +27,7 @@ main,footer{width:100%;max-width:1100px}img{max-width:100%}
 @media(min-width:800px){nav{max-width:600px;margin:0 auto 12px;border:1px solid var(--l);border-radius:99px}#find{flex:1 1 300px}}
 @media(max-width:360px){body{font-size:14px}.shots img{height:240px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">NEXORA STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav>
 <a href="#">⌂<br>الرئيسية</a><a href="#account">👤<br>حسابي</a><a href="#dev">⬆<br>المطور</a><a href="#admin">⚙<br>الإدارة</a></nav>
 <main id="view">جار التحميل…</main>
@@ -272,7 +272,7 @@ extend('admin', async () => {
     view.append(btn('فحص التخزين', async () => {
       const s = await api('storage');
       el('p', `${s.count} ملف — ${(s.bytes / 1048576).toFixed(1)} MB — غير مرتبطة: ${s.orphans}`);
-      view.append(btn('حذف غير المرتبطة', async () => { if (confirm('حذف نهائي؟')) { await api('storage', { clean: true }); render(); } }));
+      el("p", "تنظيف الملفات غير المرتبطة متوقف مؤقتاً لحماية ملفات التخزين.");
     }));
   }
   if (has('settings')) picker('تغيير الشعار', false, async ([key]) => { await api('logo', { key }); location.reload(); });
