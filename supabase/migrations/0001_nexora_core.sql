@@ -73,7 +73,7 @@ on conflict(id) do nothing;
 
 create schema if not exists private;
 revoke all on schema private from public, anon;
-grant usage on schema private to authenticated;
+grant usage on schema private to anon, authenticated;
 
 create or replace function private.nexora_is_admin()
 returns boolean language sql stable security definer
@@ -85,7 +85,7 @@ as $
   );
 $;
 revoke all on function private.nexora_is_admin() from public, anon;
-grant execute on function private.nexora_is_admin() to authenticated;
+grant execute on function private.nexora_is_admin() to anon, authenticated;
 revoke all on function public.nexora_create_profile() from public, anon, authenticated;
 
 create or replace function public.nexora_create_profile()
