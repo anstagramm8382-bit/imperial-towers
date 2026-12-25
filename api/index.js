@@ -328,7 +328,7 @@ module.exports=async function(req,res){
   if(a==='become_developer'){if(p.role!=='user')return send(res,400,{error:'الحساب لا يحتاج تفعيل مطور'});const {error}=await client.from('nexora_profiles').update({role:'developer'}).eq('id',p.id);if(error)throw error;await audit(p,'become_developer',p.id);return send(res,200,{ok:true});}
   if(a==='upload_url'||a==='image_url'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
-   if(a==='upload_url'&&p.role!=='super_admin'){
+   if(a==='upload_url'){
     const quota=await developerAppLimit(p);
     if(quota.count>=quota.limit)return send(res,409,{error:`وصلت إلى الحد الأقصى وهو ${quota.limit} تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.`,limit:quota.limit,count:quota.count});
    }
@@ -342,10 +342,8 @@ module.exports=async function(req,res){
   if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
   if(a==='submit'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
-   if(p.role!=='super_admin'){
-    const quota=await developerAppLimit(p);
-    if(quota.count>=quota.limit)return send(res,409,{error:`وصلت إلى الحد الأقصى وهو ${quota.limit} تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.`,limit:quota.limit,count:quota.count});
-   }
+   const quota=await developerAppLimit(p);
+   if(quota.count>=quota.limit)return send(res,409,{error:`وصلت إلى الحد الأقصى وهو ${quota.limit} تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.`,limit:quota.limit,count:quota.count});
    const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'مفتاح APK غير صالح أو لا يخص حسابك'});
    const x=await apkInfo(k);const sha=x.sha256;
    let iconUrl=null;
