@@ -103,7 +103,7 @@ const pages = {
         if (mine !== pick) return;
         uploaded = key;
         if (!$('#n').value) $('#n').value = x.name || '';
-        box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p>${x.signed ? '' : '<p>تنبيه: الملف غير موقّع بمخطط v2 وسيُرفض.</p>'}`;
+        box.innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p>${x.signed ? '' : '<p>تنبيه: التحقق الآلي من توقيع APK غير مفعّل بعد؛ سيخضع الملف لمراجعة الإدارة.</p>'}`;
       } catch (e) { box.textContent = 'تعذرت قراءة الملف، اختره مجدداً'; $('#f').value = ''; throw e; }
     });
     view.append(btn('إرسال للمراجعة', async () => {
