@@ -199,6 +199,7 @@ async function start() {
   const session = (await sb.auth.getSession()).data.session;
   document.body.classList.toggle('out', !session);
   if (!session) return login();
+  await api('bootstrap', {});
   cats = await q(sb.from('nexora_categories').select('*').order('sort_order'));
   const user = session.user;
   if (user) me = await q(sb.from('nexora_profiles').select('*').eq('id', user.id).single());
