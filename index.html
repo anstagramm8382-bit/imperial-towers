@@ -648,18 +648,21 @@ const pages = {
     let uploaded = null, pick = 0;
     $('#f').onchange = () => run(async () => {
       const f = $('#f').files[0], mine = ++pick, box = $('#pv'); uploaded = null; $('#g').value = 0; if (!f) return;
-      if (!/\.apk$/i.test(f.name) || f.size < 100 || f.size > 50 * 1024 * 1024) {
-        $('#f').value = ''; box.textContent = 'ملف غير صالح: اختر APK بحجم لا يتجاوز 50 ميغابايت.'; throw new Error('امتداد APK أو حجم الملف غير صالح');
+      if (!/\.apk$/i.test(f.name) || f.size < 100 || f.size > 500 * 1024 * 1024) {
+        $('#f').value = ''; box.textContent = 'ملف غير صالح: اختر APK بحجم لا يتجاوز 500 ميغابايت.'; throw new Error('امتداد APK أو حجم الملف غير صالح');
       }
-      box.textContent = 'جار التحقق من الملف ورفعه…';
+      box.textContent = 'جار رفع APK إلى التخزين الآمن…';
       try {
-      const { key, url } = await api('upload_url', { size: f.size, type: 'application/vnd.android.package-archive' });
-      await new Promise((ok, no) => {
-        const x = new XMLHttpRequest(); x.open('POST', url); x.setRequestHeader('content-type', 'application/vnd.android.package-archive');
-        x.upload.onprogress = e => $('#g').value = e.loaded / e.total;
-        x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error('فشل الرفع: HTTP ' + x.status)); x.onerror = () => no(new Error('انقطع الرفع')); x.onabort = () => no(new Error('تم إلغاء الرفع')); x.send(f);
+      const { key } = await api('upload_url', { size: f.size, type: 'application/vnd.android.package-archive' });
+      const session = (await sb.auth.getSession()).data.session;
+      const { upload } = await import('https://esm.sh/@vercel/blob@3/client');
+      const blob = await upload(key, f, {
+        access: 'public', contentType: 'application/vnd.android.package-archive', multipart: true,
+        handleUploadUrl: API_BASE + '/api?a=blob_upload',
+        headers: { authorization: 'Bearer ' + (session?.access_token || '') },
+        onUploadProgress: e => $('#g').value = e.percentage / 100
       });
-        const x = await api('inspect', { key });
+        const x = await api('inspect', { key: blob.url });
         if (mine !== pick) return;
         uploaded = key;
         if (!$('#n').value) $('#n').value = x.name || '';
