@@ -26,7 +26,8 @@ function setupStorage(){
 const send=(res,status,obj)=>{res.statusCode=status;res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');res.end(JSON.stringify(obj));};
 async function readBody(req){if(req.body&&typeof req.body==='object')return req.body;let s='';for await(const c of req){s+=c;if(s.length>1000000)throw Error('Request too large');}return s?JSON.parse(s):{};}
 const clean=v=>String(v??'').trim();
-const makeKey=(folder,ext)=>folder+'/'+crypto.randomUUID()+'.'+ext;
+const makeKey=(folder,ext,owner='')=>folder+'/'+(owner?owner+'/':'')+crypto.randomUUID()+'.'+ext;
+const ownedApkKey=(key,userId)=>typeof key==='string'&&key.startsWith('apps/'+userId+'/')&&!key.includes('..')&&/^apps\\/[0-9a-f-]{36}\\/[0-9a-f-]{36}\\.apk$/i.test(key);
 async function signed(key,upload=false,type='application/octet-stream'){
  setupStorage();
  const command=upload?new PutObjectCommand({Bucket:process.env.R2_BUCKET,Key:key,ContentType:type}):new GetObjectCommand({Bucket:process.env.R2_BUCKET,Key:key});
@@ -116,12 +117,12 @@ module.exports=async function(req,res){
    const image=a==='image_url',types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'},type=image?b.type:'application/vnd.android.package-archive';
    if(image&&!types[type])return send(res,400,{error:'نوع الصورة غير مدعوم'});
    const size=Number(b.size);if(!Number.isFinite(size)||size<1||size>(image?8:300)*1024*1024)return send(res,400,{error:'حجم الملف غير صالح'});
-   const key=makeKey(image?'images':'apps',image?types[type]:'apk');return send(res,200,{key,url:await signed(key,true,type)});
+   if(!image&&type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});const key=image?makeKey('images',types[type]):makeKey('apps','apk',p.id);return send(res,200,{key,url:await signed(key,true,type)});
   }
-  if(a==='inspect'){const k=clean(b.key);if(!k.startsWith('apps/')||k.includes('..'))return send(res,400,{error:'ملف غير صالح'});const x=await apkInfo(k);return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.bytes.length,signed:false,icon:null});}
+  if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.bytes.length,signed:false,icon:null});}
   if(a==='submit'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
-   const k=clean(b.key);if(!k.startsWith('apps/')||k.includes('..'))return send(res,400,{error:'مفتاح APK غير صالح'});
+   const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'مفتاح APK غير صالح أو لا يخص حسابك'});
    const x=await apkInfo(k);const sha=crypto.createHash('sha256').update(x.bytes).digest('hex');
    let iconUrl=null;
    if(typeof b.icon==='string'&&/^images\/[a-zA-Z0-9._-]+$/.test(b.icon))iconUrl=b.icon;
