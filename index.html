@@ -95,7 +95,7 @@ const pages = {
       try {
       const { key, url } = await api('upload_url', { size: f.size });
       await new Promise((ok, no) => {
-        const x = new XMLHttpRequest(); x.open('PUT', url);
+        const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('content-type', 'application/vnd.android.package-archive');
         x.upload.onprogress = e => $('#g').value = e.loaded / e.total;
         x.onload = () => x.status < 300 ? ok() : no(new Error('فشل الرفع')); x.onerror = () => no(new Error('انقطع الرفع')); x.send(f);
       });
