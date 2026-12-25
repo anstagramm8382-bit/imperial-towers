@@ -46,7 +46,7 @@ const run = async f => { try { await f(); } catch (e) { alert(navigator.onLine ?
 const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => run(async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }); return b; };
 const APPS = '*, nexora_app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
 const latest = a => (a.nexora_app_versions || []).filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
-const mediaUrl = k => /^https?:\\/\\//i.test(String(k || '')) ? k : `/api?a=media&k=${encodeURIComponent(k || '')}`;
+const mediaUrl = k => /^https?:\/\//i.test(String(k || '')) ? k : `/api?a=media&k=${encodeURIComponent(k || '')}`;
 const head = a => `${a.icon_url ? `<img src="${esc(mediaUrl(a.icon_url))}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
 function cards(list, parent) {
   const g = document.createElement('div'); g.className = 'grid';
@@ -127,7 +127,7 @@ const pages = {
   async admin() {
     if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return view.textContent = 'غير مصرح';
     const count = async (t, f) => { let r = sb.from(t).select('id', { count: 'exact', head: true }); if (f) r = f(r); const x = await r; return x.count ?? '—'; };
-    view.innerHTML = `<p>التطبيقات ${await count('apps')} · المنشورة ${await count('apps', r => r.eq('is_published', true))} · المعلقة ${await count('app_versions', r => r.eq('status', 'pending'))} · المستخدمون ${await count('profiles')}</p>`;
+    view.innerHTML = `<p>التطبيقات ${await count('nexora_apps')} · المنشورة ${await count('apps', r => r.eq('is_published', true))} · المعلقة ${await count('app_versions', r => r.eq('status', 'pending'))} · المستخدمون ${await count('nexora_profiles')}</p>`;
     const section = (title) => { const h = document.createElement('h3'); h.textContent = title; view.append(h); };
     const row = (text, ...buttons) => { const d = document.createElement('div'); d.className = 'card'; d.textContent = text; d.append(document.createElement('br'), ...buttons); view.append(d); };
     const act = (label, a, body) => btn(label, async () => { await api(a, body); render(); });
@@ -247,7 +247,7 @@ extend('admin', async () => {
       if (!f?.name) return;
       await api('category', { id: c.id, ...f }); location.reload();
     };
-    for (const c of cats) { el('p', c.name); view.append(btn('تعديل', () => save(c)), ' ', btn('حذف', async () => { if (confirm('حذف؟')) { await api('category', { id: c.id, remove: true }); location.reload(); } })); }
+    for (const c of cats) { el('p', c.name); view.append(btn('تعديل', () => save(c)), ' ', btn('إخفاء', async () => { if (confirm('إخفاء التصنيف؟')) { await api('category', { id: c.id, remove: true }); location.reload(); } })); }
     el('p', '');
     view.append(btn('إضافة تصنيف', () => save({})));
   }
@@ -291,7 +291,7 @@ extend('admin', async () => {
 
 extend('rights', async () => {
   el('h3', 'شروط الاستخدام وسياسة الرفع');
-  for (const t of ['ترفع فقط ما تملك حقوقه أو لديك إذن بتوزيعه.', 'يُمنع البرنامج الخبيث والمقرصن والمنتحل والمحتوى غير القانوني.', 'للإدارة رفض أي تطبيق أو إيقافه، ومراجعتها لا تضمن خلوه من المخاطر.', 'لطلب إزالة محتوى استخدم زر الإبلاغ في صفحة التطبيق وأرفق ما يثبت ملكيتك.', 'يمكنك حذف تطبيقاتك، ولطلب حذف حسابك تواصل مع الإدارة.']) el('p', '• ' + t);
+  for (const t of ['ترفع فقط ما تملك حقوقه أو لديك إذن بتوزيعه.', 'يُمنع البرنامج الخبيث والمقرصن والمنتحل والمحتوى غير القانوني.', 'للإدارة رفض أي تطبيق أو إيقافه، ومراجعتها لا تضمن خلوه من المخاطر.', 'لطلب إزالة محتوى استخدم زر الإبلاغ في صفحة التطبيق وأرفق ما يثبت ملكيتك.', 'يمكنك إيقاف تطبيقاتك، ولطلب حذف حسابك تواصل مع الإدارة.']) el('p', '• ' + t);
 });
 
 
@@ -304,14 +304,7 @@ extend('dev', async () => {
 
 extend('rights', async () => { if (settings.terms) el('p', settings.terms).style.whiteSpace = 'pre-wrap'; });
 
-extend('admin', async () => {
-  if (!me || !(me.role === 'super_admin' || (me.role === 'admin' && me.permissions.includes('users')))) return;
-  el('h3', 'حذف الحسابات');
-  for (const u of await q(sb.from('nexora_profiles').select('id,display_name,role').neq('id', me.id).neq('role', 'super_admin').limit(100)))
-    view.append(btn(`حذف ${u.display_name || u.id}`, async () => {
-      if (confirm('حذف الحساب وكل تطبيقاته نهائياً؟')) { await api('delete_user', { id: u.id }); render(); }
-    }), ' ');
-});
+// User deletion stays disabled until storage ownership cleanup is implemented.
 
 extend('dev', async () => {
   if (!me) return;
@@ -332,7 +325,7 @@ extend('admin', async () => {
     ['مستخدمون جدد (7 أيام)', await count('profiles', r => r.gte('created_at', week))],
     ['تطبيقات جديدة (7 أيام)', await count('apps', r => r.gte('created_at', week))],
     ['إصدارات مرفوضة', rejected],
-    ['البلاغات', await count('reports')],
+    ['البلاغات', await count('nexora_reports')],
     ['التقييمات', (await sb.from('nexora_reviews').select('app_id', { count: 'exact', head: true })).count ?? '—'],
     ['التحميلات', apps.reduce((n, a) => n + a.download_count, 0)]
   ];
