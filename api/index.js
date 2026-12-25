@@ -180,7 +180,12 @@ module.exports=async function(req,res){
    const meta={...(user.app_metadata||{}),github_token_encrypted:encryptGithubToken(token),github_account_login:account.login||'',github_token_saved_at:new Date().toISOString()};
    delete meta.github_app_installation_id;delete meta.github_account_type;delete meta.github_connected_at;
    const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
-   return send(res,200,{ok:true,account:account.login||''});
+   // Verify persistence through the same Supabase Admin read path used by later requests.
+   const {data:verifiedUser,error:verifyError}=await client.auth.admin.getUserById(profile.id);
+   if(verifyError)throw verifyError;
+   const verifiedToken=decryptGithubToken(verifiedUser?.app_metadata?.github_token_encrypted);
+   if(!verifiedToken||verifiedToken!==token)throw Object.assign(Error('تم فحص التوكن لكن تعذر تأكيد حفظه بالحساب. أعد المحاولة مرة واحدة.'),{status:503});
+   return send(res,200,{ok:true,saved:true,account:account.login||''});
   }
   if(a==='github_create_repository'){
    const current=await actor(req),profile=current?.profile;
