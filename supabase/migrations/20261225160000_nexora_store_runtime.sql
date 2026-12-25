@@ -54,11 +54,11 @@ create table if not exists public.nexora_settings (
 );
 
 insert into public.nexora_settings(key,value) values
- ('store_name','"NEXORA STORE"'::jsonb),
+ ('store_name','"العراق ستور | IRAQ STORE"'::jsonb),
  ('primary_color','"#0A84FF"'::jsonb),
  ('home_notice','""'::jsonb),
  ('maintenance','false'::jsonb)
-on conflict (key) do nothing;
+on conflict (key) do update set value = excluded.value;
 
 create table if not exists public.nexora_audit_log (
   id bigint generated always as identity primary key,
@@ -139,8 +139,13 @@ drop policy if exists nexora_profiles_update on public.nexora_profiles;
 drop policy if exists nexora_apps_public_read on public.nexora_apps;
 create policy nexora_apps_public_read on public.nexora_apps for select to anon, authenticated
 using (is_published = true or owner_id = (select auth.uid()));
+drop policy if exists nexora_apps_admin_read on public.nexora_apps;
+create policy nexora_apps_admin_read on public.nexora_apps for select to authenticated
+using ((select nexora_private.is_admin()));
 drop policy if exists nexora_categories_read on public.nexora_categories;
 create policy nexora_categories_read on public.nexora_categories for select to anon, authenticated using (active = true);
+drop policy if exists nexora_categories_admin_read on public.nexora_categories;
+create policy nexora_categories_admin_read on public.nexora_categories for select to authenticated using ((select nexora_private.is_admin()));
 drop policy if exists nexora_versions_read on public.nexora_app_versions;
 create policy nexora_versions_read on public.nexora_app_versions for select to anon, authenticated
 using (status = 'approved' or exists (select 1 from public.nexora_apps a where a.id=app_id and a.owner_id=(select auth.uid())));
