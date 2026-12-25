@@ -271,7 +271,34 @@ module.exports=async function(req,res){
   }
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
-  if(a==='bootstrap')return send(res,200,{ok:true,profile:p});
+  if(a==='bootstrap'){
+   const avatarKey=clean(who.user.user_metadata?.avatar_key);
+   let avatarUrl=null;
+   if(avatarKey.startsWith('images/profiles/'+p.id+'/')&&/\.(png|jpg|webp)$/i.test(avatarKey)){
+    try{avatarUrl=await signed(avatarKey);}catch(e){console.error('avatar signed URL:',e.message);}
+   }
+   return send(res,200,{ok:true,profile:{...p,avatar_key:avatarKey||null,avatar_url:avatarUrl}});
+  }
+  if(a==='profile_avatar_upload_url'){
+   const types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+   const type=clean(b.type),size=Number(b.size);
+   if(!types[type])return send(res,400,{error:'اختر صورة PNG أو JPG أو WEBP'});
+   if(!Number.isFinite(size)||size<1||size>3*1024*1024)return send(res,400,{error:'حجم الصورة يجب ألا يتجاوز 3 ميغابايت'});
+   const key='images/profiles/'+p.id+'/'+crypto.randomUUID()+'.'+types[type];
+   const {data,error}=await setup().storage.from(STORAGE_BUCKET).createSignedUploadUrl(key);
+   if(error)throw error;
+   return send(res,200,{key,token:data.token});
+  }
+  if(a==='profile_avatar_set'){
+   const key=clean(b.key);
+   if(!/^images\/profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(key)||!key.startsWith('images/profiles/'+p.id+'/'))return send(res,400,{error:'مسار صورة الملف الشخصي غير صالح'});
+   const {data:user,error:ue}=await client.auth.admin.getUserById(p.id);if(ue)throw ue;
+   const metadata={...(user.user_metadata||{}),avatar_key:key};
+   const {error:se}=await client.auth.admin.updateUserById(p.id,{user_metadata:metadata});if(se)throw se;
+   const avatarUrl=await signed(key);
+   await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
+   return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl});
+  }
   if(a==='download'){
    const id=b.v||url.searchParams.get('v');const {data:v,error}=await client.from('nexora_app_versions').select('id,app_id,object_key,status').eq('id',id).eq('status','approved').maybeSingle();if(error)throw error;if(!v)return send(res,404,{error:'الإصدار غير متاح'});
    const {data:app,error:ae}=await client.from('nexora_apps').select('id,is_published,download_count,downloads').eq('id',v.app_id).maybeSingle();if(ae)throw ae;if(!app?.is_published)return send(res,404,{error:'التطبيق غير منشور'});
