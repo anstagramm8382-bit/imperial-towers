@@ -1,52 +1,87 @@
-# NEXORA STORE — المرحلة 1: قاعدة البيانات
-© 2026 NEXORA STORE – All Rights Reserved. المالك: Ali Khalid Al-Mamouri
+# NEXORA STORE
 
-## التشغيل
-1. أنشئ مشروعاً في Supabase.
-2. الصق ملف `supabase/migrations/0001_core.sql` في SQL Editor وشغّله مرة واحدة.
-3. أنشئ حسابك من Authentication > Users.
-4. عيّن نفسك المالك (مرة واحدة، من SQL Editor فقط):
+متجر عربي لتصفح التطبيقات والألعاب ورفع ملفات APK ومراجعتها وإدارتها.
+
+## بنية المشروع
+
+- `index.html`: واجهة المتجر العربية.
+- `api/index.js`: واجهة API على Vercel (تسجيل الدخول، رفع APK والصور إلى R2، مراجعة الإصدارات، التنزيل، التقييمات والبلاغات والإدارة).
+- `supabase/migrations/20261225160000_nexora_store_runtime.sql`: توسعة إضافية متوافقة مع جداول NEXORA الموجودة.
+- `.env.example`: أسماء متغيرات البيئة المطلوبة.
+
+## تنبيه مهم حول Supabase المشترك
+
+هذا المشروع يستخدم مشروع Supabase يحتوي تطبيقات أخرى، ومنها WASL. ملفات SQL هنا تستخدم بادئة `nexora_` ومخطط `nexora_private` فقط. لا تشغّل أي ملف يحذف جداول أو يغيّر إعدادات Auth أو Storage أو Realtime العامة.
+
+ملف التوسعة لم يُشغّل تلقائياً. راجعه أولاً ثم شغّله مرة واحدة في SQL Editor للمشروع الصحيح. لا تشغّل ملف `nexora_core` القديم مرة ثانية.
+
+## النشر على Vercel
+
+1. استورد المستودع `anstagramm8382-bit/imperial-towers` إلى Vercel.
+2. اختر Framework: **Other**، وNode.js **22.x**.
+3. أضف متغيرات البيئة التالية في Vercel لكل البيئات المطلوبة:
+
+| المتغير | القيمة |
+|---|---|
+| `SUPABASE_URL` | رابط مشروع Supabase |
+| `SUPABASE_ANON_KEY` | المفتاح العام (anon / publishable) |
+| `SUPABASE_SERVICE_ROLE_KEY` | مفتاح الخدمة السري — في الخادم فقط |
+| `R2_ENDPOINT` | `https://ACCOUNT_ID.r2.cloudflarestorage.com` |
+| `R2_ACCESS_KEY_ID` | مفتاح R2 |
+| `R2_SECRET_ACCESS_KEY` | سر R2 |
+| `R2_BUCKET` | اسم bucket الخاص، مثلاً `nexora` |
+| `IP_SALT` | سلسلة عشوائية طويلة وسرية |
+
+لا تضع `SUPABASE_SERVICE_ROLE_KEY` أو مفاتيح R2 داخل `index.html` أو GitHub.
+
+## إعداد Cloudflare R2
+
+1. أنشئ bucket خاصاً باسم `nexora` أو استخدم اسماً آخر واضبط `R2_BUCKET` عليه.
+2. أنشئ مفاتيح API بصلاحيات هذا الـ bucket فقط.
+3. أضف CORS إلى bucket، واستبدل رابط الموقع بعنوان Vercel الحقيقي:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://YOUR-PROJECT.vercel.app"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type"],
+    "ExposeHeaders": ["etag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+## إعداد تسجيل الدخول بالبريد
+
+- في Supabase Authentication اضبط Site URL وروابط إعادة التوجيه على رابط Vercel.
+- فعّل SMTP موثوقاً لإرسال رموز البريد.
+- اجعل قالب البريد يعرض `{{ .Token }}` حتى يستطيع المستخدم إدخال الرمز داخل المتجر.
+- بعد أول تسجيل دخول، ينشئ API ملف NEXORA الخاص بالحساب عند الحاجة. لا يوجد trigger عام على `auth.users` لأن قاعدة البيانات مشتركة مع تطبيقات أخرى.
+
+## تعيين المالك الأول
+
+بعد تشغيل ملف التوسعة وتسجيل الدخول مرة واحدة بحسابك، نفّذ في SQL Editor مع استبدال البريد ببريد حسابك:
 
 ```sql
-update public.profiles set role = 'super_admin'
-where id = (select id from auth.users where email = 'YOUR_EMAIL');
+update public.nexora_profiles
+set role = 'super_admin', permissions = '[]'::jsonb
+where id = (
+  select id from auth.users where email = 'YOUR_EMAIL'
+);
 ```
 
-## المراحل التالية
-2. واجهة المتجر والحسابات (Next.js، عربي RTL).
-3. رفع APK وتحليله على الخادم ولوحة المطور.
-4. لوحة SUPER ADMIN وسجل العمليات.
-5. التقييمات والبلاغات والصفحات القانونية وتوثيق التراخيص.
-6. الاختبارات العشرة والنشر.
+## ما هو جاهز وما يحتاج استكمالاً
 
-## تشغيل التطبيق (يحل محل «المراحل التالية»)
-1. في Cloudflare R2 أنشئ bucket خاصاً ومفتاح API، وأضف CORS:
-```json
-[{"AllowedOrigins":["https://YOUR-SITE.vercel.app"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type"]}]
-```
-2. ارفع المجلد إلى GitHub واستورده في Vercel (Framework: Other).
-3. أضف متغيرات `.env.example` في إعدادات Vercel ثم أعد النشر.
-4. في Supabase > Authentication اضبط Site URL على رابط موقعك. إيقاف التسجيل العام يتم من هناك أيضاً.
-5. اسم المتجر واللون يتغيران من صفحة «الإدارة».
+- الواجهة مربوطة بمكتبة Supabase الحقيقية، وأزيلت محاكاة تسجيل الدخول ونجاح الطلبات.
+- API يوفّر أساسيات الحسابات، المطور، رفع APK والصور إلى R2، فحص معلومات APK، الإرسال للمراجعة، تنزيل الإصدارات المعتمدة، التقييمات، البلاغات، إعدادات المتجر وإدارة التصنيفات.
+- حذف حسابات المستخدمين وتنظيف ملفات R2 غير المرتبطة متوقفان حالياً لتجنب حذف ملفات يملكها مستخدمون أو تطبيقات أخرى.
+- التحقق التشفيري من توقيع APK، وفحص VirusTotal، واختبار الرفع والتنزيل على R2 الحقيقي ما زالت تحتاج تنفيذ/اختبار مستقل.
+- يجب تشغيل التوسعة وإعداد Vercel وR2 وSMTP قبل أن يعمل المتجر فعلياً. رفع ملفات GitHub وحده لا ينشر API على GitHub Pages؛ استخدم Vercel.
 
-## غير منجز بعد
-حذف الحسابات من اللوحة، مطابقة توقيع APK بين الإصدارات، أيقونات التصنيفات، رسوم أسبوعية وشهرية، تعديل الصفحة الرئيسية، الإشعارات، سجل عمليات المطور، التصميم النهائي، والاختبار الشامل.
+## الاعتمادات
 
-## الدخول برمز البريد
-1. شغّل `0005_login_required.sql`.
-2. في Supabase > Authentication > Emails > SMTP Settings فعّل SMTP خاصاً (مطلوب).
-3. في Templates ضع `{{ .Token }}` في قالبي Confirm signup وMagic link.
-
-## التراخيص
-supabase-js (MIT)، AWS SDK for JavaScript (Apache-2.0)، app-info-parser (MIT). راجع `node_modules/*/LICENSE` للاعتماديات الفرعية.
-
-## تحديث المرحلة الثانية
-شغّل `supabase/migrations/0002_extra.sql` بعد الملف الأول. المتغير `VIRUSTOTAL_API_KEY` اختياري (راجع شروط استخدامه التجاري).
-
-## التحديث الثالث
-شغّل `supabase/migrations/0003_complete.sql`. أضيف: حذف الحسابات، سجل المطور، أقسام الرئيسية وإعلانها، تعديل الشروط، أيقونات التصنيفات، تقارير أسبوعية وشهرية، وضع الصيانة، إيقاف التسجيل (يمنع أيضاً إنشاء المستخدمين من لوحة Supabase)، والشعار في `public/brand` (الخلفية شفافة عدا الغلاف).
-
-ما زال ناقصاً: مطابقة توقيع APK بين الإصدارات، الإشعارات، التصميم النهائي، والاختبارات العشرة على بيئة حقيقية.
-
-## التحديث الرابع
-شغّل `0004_signer.sql`. أضيف: مطابقة بصمة شهادة التوقيع (APK الموقّع بـ v1 فقط يُرفض)، إشعارات المطور، ونوافذ تعديل بدل المنبثقات.
+- `@supabase/supabase-js`
+- `@aws-sdk/client-s3`
+- `@aws-sdk/s3-request-presigner`
+- `app-info-parser` (MIT)
