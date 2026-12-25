@@ -10,18 +10,25 @@ const path = require('node:path');
 
 let db, s3;
 function setup(){
-  const names=['SUPABASE_URL','SUPABASE_ANON_KEY','SUPABASE_SERVICE_ROLE_KEY','R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET','IP_SALT'];
+  const names=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'];
   const missing=names.filter(k=>!process.env[k]);
   if(missing.length) throw new Error('Server configuration incomplete: '+missing.join(', '));
   db ||= createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-  s3 ||= new S3Client({region:'auto',endpoint:process.env.R2_ENDPOINT,credentials:{accessKeyId:process.env.R2_ACCESS_KEY_ID,secretAccessKey:process.env.R2_SECRET_ACCESS_KEY}});
   return db;
+}
+function setupStorage(){
+  const names=['R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET'];
+  const missing=names.filter(k=>!process.env[k]);
+  if(missing.length) throw new Error('Storage configuration incomplete: '+missing.join(', '));
+  s3 ||= new S3Client({region:'auto',endpoint:process.env.R2_ENDPOINT,credentials:{accessKeyId:process.env.R2_ACCESS_KEY_ID,secretAccessKey:process.env.R2_SECRET_ACCESS_KEY}});
+  return s3;
 }
 const send=(res,status,obj)=>{res.statusCode=status;res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');res.end(JSON.stringify(obj));};
 async function readBody(req){if(req.body&&typeof req.body==='object')return req.body;let s='';for await(const c of req){s+=c;if(s.length>1000000)throw Error('Request too large');}return s?JSON.parse(s):{};}
 const clean=v=>String(v??'').trim();
 const makeKey=(folder,ext)=>folder+'/'+crypto.randomUUID()+'.'+ext;
 async function signed(key,upload=false,type='application/octet-stream'){
+ setupStorage();
  const command=upload?new PutObjectCommand({Bucket:process.env.R2_BUCKET,Key:key,ContentType:type}):new GetObjectCommand({Bucket:process.env.R2_BUCKET,Key:key});
  return getSignedUrl(s3,command,{expiresIn:upload?600:180});
 }
@@ -54,8 +61,13 @@ async function apkInfo(key){
 module.exports=async function(req,res){
  try{
   if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
-  const url=new URL(req.url,'https://nexora.local'),a=url.searchParams.get('a'),b=await readBody(req),client=setup();
-  if(a==='config')return send(res,200,{url:process.env.SUPABASE_URL,key:process.env.SUPABASE_ANON_KEY});
+  const url=new URL(req.url,'https://iraq-store.local'),a=url.searchParams.get('a');
+  if(a==='config'){
+   const missing=['SUPABASE_URL','SUPABASE_ANON_KEY'].filter(k=>!process.env[k]);
+   if(missing.length)return send(res,500,{error:'Server configuration incomplete: '+missing.join(', ')});
+   return send(res,200,{url:process.env.SUPABASE_URL,key:process.env.SUPABASE_ANON_KEY});
+  }
+  const b=await readBody(req),client=setup();
   if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
@@ -63,6 +75,7 @@ module.exports=async function(req,res){
   if(a==='download'){
    const id=b.v||url.searchParams.get('v');const {data:v,error}=await client.from('nexora_app_versions').select('id,app_id,object_key,status').eq('id',id).eq('status','approved').maybeSingle();if(error)throw error;if(!v)return send(res,404,{error:'الإصدار غير متاح'});
    const {data:app,error:ae}=await client.from('nexora_apps').select('id,is_published,download_count,downloads').eq('id',v.app_id).maybeSingle();if(ae)throw ae;if(!app?.is_published)return send(res,404,{error:'التطبيق غير منشور'});
+   if(!process.env.IP_SALT)throw new Error('Server configuration incomplete: IP_SALT');
    const ip=clean(req.headers['x-forwarded-for']).split(',')[0]||clean(req.socket?.remoteAddress);const hash=crypto.createHmac('sha256',process.env.IP_SALT).update(ip).digest('hex');
    await client.from('nexora_download_events').insert({app_id:app.id,version_id:v.id,ip_hash:hash});
    await client.from('nexora_apps').update({download_count:Number(app.download_count||0)+1,downloads:Number(app.downloads||0)+1}).eq('id',app.id);
@@ -100,7 +113,7 @@ module.exports=async function(req,res){
   if(a==='set_role'){if(p.role!=='super_admin')return send(res,403,{error:'للمالك فقط'});const roles=['user','developer','moderator','admin'];if(!roles.includes(b.role)||b.id===p.id)return send(res,400,{error:'دور غير صالح'});const allowed=['apps','users','reports','categories','settings','storage','audit'];const permissions=(Array.isArray(b.permissions)?b.permissions:String(b.permissions||'').split(',')).map(clean).filter(x=>allowed.includes(x));const {error}=await client.from('nexora_profiles').update({role:b.role,permissions}).eq('id',b.id);if(error)throw error;await audit(p,'set_role',b.id,{role:b.role,permissions});return send(res,200,{ok:true});}
   if(a==='decide'){requirePermission(p,'reports');const {data:r,error}=await client.from('nexora_reports').select('app_id').eq('id',b.id).single();if(error)throw error;if(b.unpublish)await client.from('nexora_apps').update({is_published:false,status:'suspended'}).eq('id',r.app_id);const {error:ue}=await client.from('nexora_reports').update({decision:b.unpublish?'removed':'rejected',status:b.unpublish?'resolved':'dismissed',decided_by:p.id}).eq('id',b.id);if(ue)throw ue;return send(res,200,{ok:true});}
   if(a==='stats'){requirePermission(p,'apps');const since=new Date(Date.now()-365*86400000).toISOString();const {data,error}=await client.from('nexora_download_events').select('created_at,app_id,nexora_apps(name)').gte('created_at',since).limit(10000);if(error)throw error;return send(res,200,{rows:(data||[]).map(x=>({day:x.created_at.slice(0,10),app:x.nexora_apps?.name||'',total:1}))});}
-  if(a==='storage'){requirePermission(p,'storage');const r=await s3.send(new ListObjectsV2Command({Bucket:process.env.R2_BUCKET,MaxKeys:1000}));const objects=r.Contents||[];return send(res,200,{count:objects.length,bytes:objects.reduce((n,x)=>n+(x.Size||0),0),orphans:'غير محسوب'});}
+  if(a==='storage'){requirePermission(p,'storage');setupStorage();const r=await s3.send(new ListObjectsV2Command({Bucket:process.env.R2_BUCKET,MaxKeys:1000}));const objects=r.Contents||[];return send(res,200,{count:objects.length,bytes:objects.reduce((n,x)=>n+(x.Size||0),0),orphans:'غير محسوب'});}
   if(a==='rate'){const stars=Number(b.stars);if(!Number.isInteger(stars)||stars<1||stars>5)return send(res,400,{error:'التقييم من 1 إلى 5'});const {error}=await client.from('nexora_reviews').upsert({app_id:b.app_id,user_id:p.id,rating:stars,body:clean(b.comment).slice(0,1000)},{onConflict:'app_id,user_id'});if(error)throw error;return send(res,200,{ok:true});}
   if(a==='report'){const {error}=await client.from('nexora_reports').insert({app_id:b.app_id,reporter_id:p.id,reporter_email:clean(b.email).slice(0,200),reason:clean(b.reason).slice(0,1000),details:clean(b.details).slice(0,5000)});if(error)throw error;return send(res,200,{ok:true});}
   if(a==='delete_user')return send(res,501,{error:'حذف الحسابات متوقف مؤقتاً حتى تكتمل حماية ملكية ملفات التخزين.'});
