@@ -56,7 +56,7 @@ module.exports=async function(req,res){
   if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
   const url=new URL(req.url,'https://nexora.local'),a=url.searchParams.get('a'),b=await readBody(req),client=setup();
   if(a==='config')return send(res,200,{url:process.env.SUPABASE_URL,key:process.env.SUPABASE_ANON_KEY});
-  if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(apps|images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
+  if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('location',await signed(k));return res.end();}
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
   if(a==='bootstrap')return send(res,200,{ok:true,profile:p});\n  if(a==='download'){
