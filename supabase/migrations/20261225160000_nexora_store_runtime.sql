@@ -127,32 +127,7 @@ $$;
 revoke all on function nexora_private.is_admin() from public, anon;
 grant execute on function nexora_private.is_admin() to authenticated;
 
-create or replace function nexora_private.handle_new_nexora_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.nexora_profiles(id,display_name,role,status)
-  values (
-    new.id,
-    coalesce(nullif(new.raw_user_meta_data->>'display_name',''), split_part(coalesce(new.email,''),'@',1), 'مستخدم جديد'),
-    'user',
-    'active'
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-revoke all on function nexora_private.handle_new_nexora_user() from public, anon, authenticated;
-
-drop trigger if exists on_nexora_auth_user_created on auth.users;
-create trigger on_nexora_auth_user_created
-after insert on auth.users
-for each row execute function nexora_private.handle_new_nexora_user();
-
-alter table public.nexora_profiles enable row level security;
+-- No auth.users trigger is installed: this Supabase project is shared with other apps.\n-- NEXORA creates its own profile lazily through the authenticated API.\n\nalter table public.nexora_profiles enable row level security;
 alter table public.nexora_apps enable row level security;
 alter table public.nexora_categories enable row level security;
 alter table public.nexora_app_versions enable row level security;
