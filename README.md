@@ -1,47 +1,42 @@
-# NEXORA STORE — المرحلة 1: قاعدة البيانات
-© 2026 NEXORA STORE – All Rights Reserved. المالك: Ali Khalid Al-Mamouri
+# NEXORA STORE
+© 2026 NEXORA STORE — All Rights Reserved. Owner: Ali Khalid Al-Mamouri.
 
-## التشغيل
-1. أنشئ مشروعاً في Supabase.
-2. الصق ملف `supabase/migrations/0001_core.sql` في SQL Editor وشغّله مرة واحدة.
-3. أنشئ حسابك من Authentication > Users.
-4. عيّن نفسك المالك (مرة واحدة، من SQL Editor فقط):
+## Current implementation
+- Arabic RTL storefront interface in `index.html`.
+- Supabase browser configuration template in `config.js` (publishable/anon key only).
+- Isolated NEXORA database schema in `supabase/migrations/0001_nexora_core.sql`.
+- PWA install metadata and brand icon.
 
+## Important project safety
+The connected Supabase project previously used by وَصْل contains existing application data and other tables. The NEXORA migration only creates `nexora_*` tables and a private helper schema; it does not delete or alter وَصْل tables, Auth users, or Storage objects. Do not run broad DROP/TRUNCATE commands.
+
+## Supabase setup
+1. Open the intended Supabase project and back up its database first.
+2. Run `supabase/migrations/0001_nexora_core.sql` once in SQL Editor.
+3. In Authentication, enable the sign-in methods you intend to support.
+4. Add the project URL and publishable key (or legacy anon key) to `config.js`. Never put a `service_role` or secret key in browser code.
+5. Create your account, then promote only your own profile from the SQL Editor:
 ```sql
-update public.profiles set role = 'super_admin'
+update public.nexora_profiles
+set role = 'super_admin'
 where id = (select id from auth.users where email = 'YOUR_EMAIL');
 ```
 
-## المراحل التالية
-2. واجهة المتجر والحسابات (Next.js، عربي RTL).
-3. رفع APK وتحليله على الخادم ولوحة المطور.
-4. لوحة SUPER ADMIN وسجل العمليات.
-5. التقييمات والبلاغات والصفحات القانونية وتوثيق التراخيص.
-6. الاختبارات العشرة والنشر.
+## Deploy
+1. Import this repository into Vercel.
+2. Use the repository root as the project root. No build command is required for the current static storefront.
+3. Deploy, then set the Supabase URL and publishable key in `config.js` and redeploy.
 
-## تشغيل التطبيق (يحل محل «المراحل التالية»)
-1. في Cloudflare R2 أنشئ bucket خاصاً ومفتاح API، وأضف CORS:
-```json
-[{"AllowedOrigins":["https://YOUR-SITE.vercel.app"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type"]}]
-```
-2. ارفع المجلد إلى GitHub واستورده في Vercel (Framework: Other).
-3. أضف متغيرات `.env.example` في إعدادات Vercel ثم أعد النشر.
-4. في Supabase > Authentication اضبط Site URL على رابط موقعك. إيقاف التسجيل العام يتم من هناك أيضاً.
-5. اسم المتجر واللون يتغيران من صفحة «الإدارة».
+## Current limitations / next development work
+This commit is the storefront foundation, not a finished app marketplace. Still to implement and verify:
+- Secure server API for APK uploads, metadata extraction, malware scanning and signed downloads.
+- Cloudflare R2 private bucket integration and CORS.
+- Developer dashboard and app submission flow.
+- Super-admin review dashboard, app approval/rejection and audit log UI.
+- App details, ratings, reports, version history and download counting.
+- Account management, notifications, legal pages and full mobile testing.
 
-## غير منجز بعد
-حذف الحسابات من اللوحة، مطابقة توقيع APK بين الإصدارات، أيقونات التصنيفات، رسوم أسبوعية وشهرية، تعديل الصفحة الرئيسية، الإشعارات، سجل عمليات المطور، التصميم النهائي، والاختبار الشامل.
-
-## التراخيص
-supabase-js (MIT)، AWS SDK for JavaScript (Apache-2.0)، app-info-parser (MIT). راجع `node_modules/*/LICENSE` للاعتماديات الفرعية.
-
-## تحديث المرحلة الثانية
-شغّل `supabase/migrations/0002_extra.sql` بعد الملف الأول. المتغير `VIRUSTOTAL_API_KEY` اختياري (راجع شروط استخدامه التجاري).
-
-## التحديث الثالث
-شغّل `supabase/migrations/0003_complete.sql`. أضيف: حذف الحسابات، سجل المطور، أقسام الرئيسية وإعلانها، تعديل الشروط، أيقونات التصنيفات، تقارير أسبوعية وشهرية، وضع الصيانة، إيقاف التسجيل (يمنع أيضاً إنشاء المستخدمين من لوحة Supabase)، والشعار في `public/brand` (الخلفية شفافة عدا الغلاف).
-
-ما زال ناقصاً: مطابقة توقيع APK بين الإصدارات، الإشعارات، التصميم النهائي، والاختبارات العشرة على بيئة حقيقية.
-
-## التحديث الرابع
-شغّل `0004_signer.sql`. أضيف: مطابقة بصمة شهادة التوقيع (APK الموقّع بـ v1 فقط يُرفض)، إشعارات المطور، ونوافذ تعديل بدل المنبثقات.
+## Security notes
+- Never expose `SUPABASE_SERVICE_ROLE_KEY`, R2 secret keys, or VirusTotal keys in `index.html` or `config.js`.
+- Do not enable public write access to APK storage.
+- Keep APK files private and issue short-lived signed download URLs only after checking the app's published status.
