@@ -379,6 +379,10 @@ async function loadScores() {
     const rows = await q(sb.from('nexora_reviews').select('app_id,rating').limit(1000));
     scores = {};
     for (const r of rows) { const s = scores[r.app_id] ||= { sum: 0, n: 0 }; s.sum += r.rating; s.n++; }
+    document.querySelectorAll('[data-rating-app]').forEach(node => {
+      const score = scores[node.dataset.ratingApp];
+      node.textContent = score ? `★ ${(score.sum / score.n).toFixed(1)}` : 'جديد';
+    });
   })().catch(error => { scoresPromise = null; throw error; });
   return scoresPromise;
 }
