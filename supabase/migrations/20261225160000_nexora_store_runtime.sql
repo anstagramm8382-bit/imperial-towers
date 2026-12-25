@@ -78,16 +78,6 @@ create table if not exists public.nexora_notifications (
   read_at timestamptz
 );
 
-create table if not exists public.nexora_ratings (
-  id uuid primary key default gen_random_uuid(),
-  app_id uuid not null references public.nexora_apps(id) on delete cascade,
-  user_id uuid not null references public.nexora_profiles(id) on delete cascade,
-  stars integer not null check (stars between 1 and 5),
-  comment text not null default '' check (char_length(comment) <= 2000),
-  created_at timestamptz not null default now(),
-  unique(app_id,user_id)
-);
-
 alter table public.nexora_reports
   add column if not exists details text not null default '',
   add column if not exists reporter_email text not null default '',
@@ -102,6 +92,7 @@ create table if not exists public.nexora_download_events (
   created_at timestamptz not null default now()
 );
 
+create unique index if not exists nexora_reviews_app_user_uidx on public.nexora_reviews(app_id,user_id);
 create index if not exists nexora_app_versions_app_status_idx on public.nexora_app_versions(app_id,status,version_code desc);
 create index if not exists nexora_download_events_created_idx on public.nexora_download_events(created_at desc);
 create index if not exists nexora_download_events_app_idx on public.nexora_download_events(app_id);
@@ -127,14 +118,16 @@ $$;
 revoke all on function nexora_private.is_admin() from public, anon;
 grant execute on function nexora_private.is_admin() to authenticated;
 
--- No auth.users trigger is installed: this Supabase project is shared with other apps.\n-- NEXORA creates its own profile lazily through the authenticated API.\n\nalter table public.nexora_profiles enable row level security;
+-- No auth.users trigger is installed: this Supabase project is shared with other apps.
+-- NEXORA creates its own profile lazily through the authenticated API.
+
+alter table public.nexora_profiles enable row level security;
 alter table public.nexora_apps enable row level security;
 alter table public.nexora_categories enable row level security;
 alter table public.nexora_app_versions enable row level security;
 alter table public.nexora_settings enable row level security;
 alter table public.nexora_audit_log enable row level security;
 alter table public.nexora_notifications enable row level security;
-alter table public.nexora_ratings enable row level security;
 alter table public.nexora_reports enable row level security;
 alter table public.nexora_download_events enable row level security;
 
@@ -159,21 +152,13 @@ using (actor_id=(select auth.uid()) or (select nexora_private.is_admin()));
 drop policy if exists nexora_notifications_read on public.nexora_notifications;
 create policy nexora_notifications_read on public.nexora_notifications for select to authenticated
 using (user_id=(select auth.uid()) or (select nexora_private.is_admin()));
-drop policy if exists nexora_ratings_read on public.nexora_ratings;
-create policy nexora_ratings_read on public.nexora_ratings for select to anon, authenticated using (true);
-drop policy if exists nexora_ratings_insert on public.nexora_ratings;
-create policy nexora_ratings_insert on public.nexora_ratings for insert to authenticated
-with check (user_id=(select auth.uid()));
-drop policy if exists nexora_ratings_update on public.nexora_ratings;
-create policy nexora_ratings_update on public.nexora_ratings for update to authenticated
-using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
 drop policy if exists nexora_reports_read on public.nexora_reports;
 create policy nexora_reports_read on public.nexora_reports for select to authenticated using ((select nexora_private.is_admin()));
 drop policy if exists nexora_downloads_read on public.nexora_download_events;
 create policy nexora_downloads_read on public.nexora_download_events for select to authenticated using ((select nexora_private.is_admin()));
 
-grant select on public.nexora_apps,public.nexora_categories,public.nexora_app_versions,public.nexora_settings,public.nexora_ratings to anon,authenticated;
-grant select on public.nexora_profiles to authenticated;\nrevoke update on public.nexora_profiles from anon,authenticated;
+grant select on public.nexora_apps,public.nexora_categories,public.nexora_app_versions,public.nexora_settings to anon,authenticated;
+grant select on public.nexora_profiles to authenticated;
+revoke update on public.nexora_profiles from anon,authenticated;
 grant select on public.nexora_audit_log,public.nexora_notifications,public.nexora_reports,public.nexora_download_events to authenticated;
-grant insert,update on public.nexora_ratings to authenticated;
 grant insert on public.nexora_reports to authenticated;
