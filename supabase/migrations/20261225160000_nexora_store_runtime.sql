@@ -167,8 +167,6 @@ drop policy if exists nexora_profiles_read on public.nexora_profiles;
 create policy nexora_profiles_read on public.nexora_profiles for select to authenticated
 using (id = (select auth.uid()) or (select nexora_private.is_admin()));
 drop policy if exists nexora_profiles_update on public.nexora_profiles;
-create policy nexora_profiles_update on public.nexora_profiles for update to authenticated
-using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 drop policy if exists nexora_apps_public_read on public.nexora_apps;
 create policy nexora_apps_public_read on public.nexora_apps for select to anon, authenticated
@@ -200,7 +198,7 @@ drop policy if exists nexora_downloads_read on public.nexora_download_events;
 create policy nexora_downloads_read on public.nexora_download_events for select to authenticated using ((select nexora_private.is_admin()));
 
 grant select on public.nexora_apps,public.nexora_categories,public.nexora_app_versions,public.nexora_settings,public.nexora_ratings to anon,authenticated;
-grant select,update on public.nexora_profiles to authenticated;
+grant select on public.nexora_profiles to authenticated;\nrevoke update on public.nexora_profiles from anon,authenticated;
 grant select on public.nexora_audit_log,public.nexora_notifications,public.nexora_reports,public.nexora_download_events to authenticated;
 grant insert,update on public.nexora_ratings to authenticated;
 grant insert on public.nexora_reports to authenticated;
