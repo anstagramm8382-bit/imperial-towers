@@ -165,3 +165,10 @@ grant select on public.nexora_profiles to authenticated;
 revoke update on public.nexora_profiles from anon,authenticated;
 grant select on public.nexora_audit_log,public.nexora_notifications,public.nexora_reports,public.nexora_download_events to authenticated;
 grant insert on public.nexora_reports to authenticated;
+
+-- The server uses the secret service_role key; keep it server-side only.
+grant all on public.nexora_profiles,public.nexora_apps,public.nexora_categories,
+  public.nexora_reviews,public.nexora_reports,public.nexora_app_versions,
+  public.nexora_settings,public.nexora_audit_log,public.nexora_notifications,
+  public.nexora_download_events to service_role;
+grant usage,select on all sequences in schema public to service_role;
