@@ -147,7 +147,7 @@ module.exports=async function(req,res){
    const size=Number(b.size);if(!Number.isFinite(size)||size<1||size>(image?8:500)*1024*1024)return send(res,400,{error:image?'حجم الصورة غير صالح':'الحد الأقصى لملف APK هو 500 ميغابايت'});
    if(!image&&type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});
    if(!image)return send(res,200,{key:'apks/'+p.id+'/'+crypto.randomUUID()+'.apk'});
-   const key=makeKey('images',types[type]);return send(res,200,{key,url:await signed(key,true,type)});
+   const key=makeKey('images',types[type]);const {data,error}=await setup().storage.from(STORAGE_BUCKET).createSignedUploadUrl(key);if(error)throw error;return send(res,200,{key,token:data.token});
   }
   if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
   if(a==='submit'){
