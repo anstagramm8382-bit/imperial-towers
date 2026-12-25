@@ -36,6 +36,74 @@ dialog{margin:auto;width:min(360px,90vw);background:var(--s);color:#fff;border:1
 footer{text-align:center;color:var(--m);font-size:12px;margin-top:24px}
 .brand{display:none;text-align:center;position:sticky;top:0;padding-top:60px}.brand>svg{width:300px;filter:drop-shadow(0 0 30px #0a84ff88)}.brand .word{font-size:56px}.brand ul{display:flex;gap:18px;justify-content:center;list-style:none;padding:24px 0;font-size:13px}
 @media(min-width:900px){.brand{display:block}}
+
+/* Responsive layout hardening */
+html{min-width:320px;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-width:320px;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+.app{flex:0 1 440px;width:min(100%,440px);min-width:0;min-height:100vh;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+header{min-width:0}
+header .word{min-width:0;font-size:clamp(13px,3.8vw,17px);letter-spacing:clamp(1px,.4vw,2px)}
+header .sq{flex:0 0 42px;min-width:42px;height:42px}
+.search input{width:100%;font-size:16px}
+.hero{min-width:0;gap:8px}
+.hero>div{min-width:0}
+.hero h1{font-size:clamp(20px,5vw,24px)}
+.hero svg{width:clamp(82px,30vw,130px);max-width:38%;height:auto}
+.cats{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cats button{min-width:0;overflow-wrap:anywhere;padding:9px 2px 6px;font-size:clamp(9px,2.8vw,12px)}
+.cats b{font-size:clamp(19px,6vw,26px)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{min-width:0;overflow:hidden;padding:14px 9px 11px}
+.card h3{max-width:100%;font-size:clamp(11px,3vw,13px)}
+.card p{overflow-wrap:anywhere}
+.ic{width:clamp(48px,15vw,62px);height:clamp(48px,15vw,62px);font-size:clamp(25px,8vw,32px)}
+nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,440px);padding-bottom:calc(7px + env(safe-area-inset-bottom));z-index:20}
+nav button{min-width:0;padding:2px 0;white-space:nowrap}
+dialog{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+dialog input{max-width:100%;font-size:16px}
+footer{overflow-wrap:anywhere}
+@media(min-width:520px){
+ .app{max-width:600px;flex-basis:600px;padding-inline:22px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+ .cats{gap:10px}
+ nav{max-width:600px}
+}
+@media(min-width:760px){
+ body{padding:24px 18px 0;gap:28px}
+ .app{max-width:900px;flex-basis:900px;border:1px solid #14264a;border-radius:24px 24px 0 0;padding:24px 28px calc(100px + env(safe-area-inset-bottom))}
+ .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+ .hero{padding:24px 28px}
+ .hero h1{font-size:30px}
+ .hero svg{width:150px;max-width:30%}
+ nav{max-width:900px}
+ .brand{display:none}
+}
+@media(min-width:1100px){
+ .app{max-width:1040px;flex-basis:1040px;padding-inline:34px}
+ .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+ nav{max-width:1040px}
+}
+@media(max-width:380px){
+ .app{padding-inline:11px}
+ header{gap:6px}
+ header>svg{width:44px;height:44px}
+ header .sq{flex-basis:38px;min-width:38px;height:38px}
+ .hero{padding:14px;border-radius:16px}
+ .hero p{font-size:12px}
+ .cats{gap:4px}
+ .cats button{font-size:9px}
+ .grid{gap:8px}
+ .card{padding-inline:6px}
+ nav button{font-size:10px}
+ nav b{font-size:20px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .app{padding-top:10px;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ .hero{padding:12px 18px}
+ .hero svg{width:85px}
+ nav{padding-top:4px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
