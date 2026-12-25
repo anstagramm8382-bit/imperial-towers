@@ -171,4 +171,4 @@ grant all on public.nexora_profiles,public.nexora_apps,public.nexora_categories,
   public.nexora_reviews,public.nexora_reports,public.nexora_app_versions,
   public.nexora_settings,public.nexora_audit_log,public.nexora_notifications,
   public.nexora_download_events to service_role;
-grant usage,select on all sequences in schema public to service_role;
+grant usage,select on sequence public.nexora_audit_log_id_seq, public.nexora_download_events_id_seq to service_role;
