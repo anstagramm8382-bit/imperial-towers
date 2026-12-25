@@ -72,18 +72,6 @@ where id = (select id from auth.users where lower(email) = lower('YOUR_EMAIL'));
 
 بعدها سجّل الخروج ثم ادخل مجدداً. سيظهر زر «الإدارة» في الشريط السفلي، كما يظهر زر «فتح لوحة الإدارة» في صفحة حسابك. ويمكن فتحها مباشرة من الرابط بإضافة `#admin` بعد عنوان الموقع.
 
-## ملاحظة إعداد المالك
-
-بعد تشغيل ملف التوسعة وتسجيل الدخول مرة واحدة بحسابك، نفّذ في SQL Editor مع استبدال البريد ببريد حسابك:
-
-```sql
-update public.nexora_profiles
-set role = 'super_admin', permissions = '[]'::jsonb
-where id = (
-  select id from auth.users where email = 'YOUR_EMAIL'
-);
-```
-
 ## ما هو جاهز وما يحتاج استكمالاً
 
 - الواجهة مربوطة بمكتبة Supabase الحقيقية، وأزيلت محاكاة تسجيل الدخول ونجاح الطلبات.
