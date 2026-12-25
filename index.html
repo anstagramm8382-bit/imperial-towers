@@ -345,9 +345,14 @@ nav[aria-label="التنقل الرئيسي"] a[aria-current="page"],nav[aria-la
 @media(max-width:900px){.admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-insight-strip{grid-template-columns:1fr 1fr 1fr}}
 @media(max-width:600px){.admin-welcome-mark{width:56px;height:56px;border-radius:17px;font-size:19px}.admin-insight-strip{grid-template-columns:1fr}.admin-stat-rich{min-height:126px}.admin-stats-rich{gap:10px}.profile-hero{align-items:center}.profile-status{font-size:10px}.admin-heading{padding:17px}.admin-welcome{padding:18px}}
 
+
+#build-version{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;padding:7px 11px;border:1px solid #d7b46a88;border-radius:999px;background:linear-gradient(135deg,#d7b46a26,#d7b46a0d);color:#f0d99b;font-size:11px;font-weight:900;letter-spacing:.4px;white-space:nowrap;box-shadow:0 5px 18px #d7b46a18}
+#build-version:before{content:"";width:7px;height:7px;border-radius:50%;background:#d7b46a;box-shadow:0 0 0 4px #d7b46a20}
+@media(max-width:600px){header{flex-wrap:wrap}#build-version{order:3;margin-inline-start:auto}header input{min-width:100%}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="رقم النسخة المنشورة">تحديث 03</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
