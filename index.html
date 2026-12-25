@@ -45,7 +45,7 @@ async function api(a, body) {
 const run = async f => { try { await f(); } catch (e) { alert(navigator.onLine ? e.message : 'لا يوجد اتصال بالإنترنت'); } };
 const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => run(async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }); return b; };
 const APPS = '*, nexora_app_versions(id,version_name,size_bytes,min_sdk,status,created_at,version_code)';
-const latest = a => a.app_versions.filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
+const latest = a => (a.nexora_app_versions || []).filter(v => v.status === 'approved').sort((x, y) => y.version_code - x.version_code)[0];
 const mediaUrl = k => /^https?:\\/\\//i.test(String(k || '')) ? k : `/api?a=media&k=${encodeURIComponent(k || '')}`;
 const head = a => `${a.icon_url ? `<img src="${esc(mediaUrl(a.icon_url))}" alt="">` : ''}<h3>${esc(a.name)}</h3>`;
 function cards(list, parent) {
@@ -118,7 +118,7 @@ const pages = {
     }));
     for (const a of await q(sb.from('nexora_apps').select(APPS).eq('owner_id', me.id))) {
       const d = document.createElement('div'); d.className = 'card';
-      d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${a.app_versions.map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
+      d.innerHTML = `${head(a)}<p>التحميلات ${a.download_count}<br>${(a.nexora_app_versions || []).map(v => `${esc(v.version_name)}: ${v.status}`).join('<br>')}</p>`;
       d.append(btn('تعديل', async () => { const f = await ask('تعديل التطبيق', [['name', 'الاسم', a.name], ['description', 'الوصف', a.description]]); if (!f) return; await api('edit', { id: a.id, ...f }); render(); }), ' ',
         btn('حذف', async () => { if (confirm('حذف نهائي؟')) { await api('delete_app', { id: a.id }); render(); } }));
       view.append(d);
