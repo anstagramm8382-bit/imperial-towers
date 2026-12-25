@@ -12,31 +12,51 @@ const fsNative = require('node:fs');
 let db;
 const STORAGE_BUCKET='iraq-store-files';
 
-function githubToken(){
-  const token=clean(process.env.GITHUB_TOKEN);
-  if(!token)throw Object.assign(Error('أضف GITHUB_TOKEN في Vercel Environment Variables ثم أعد النشر'),{status:503});
-  return token;
+function githubEncryptionKey(){
+ const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)throw Object.assign(Error('إعداد الخادم غير مكتمل'),{status:503});
+ return crypto.createHash('sha256').update('IRAQ_STORE_GITHUB_TOKEN_V1:'+secret).digest();
+}
+function encryptGithubToken(token){
+ const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',githubEncryptionKey(),iv);
+ const encrypted=Buffer.concat([cipher.update(token,'utf8'),cipher.final()]);
+ return {v:1,iv:iv.toString('base64url'),tag:cipher.getAuthTag().toString('base64url'),data:encrypted.toString('base64url')};
+}
+function decryptGithubToken(payload){
+ if(!payload||payload.v!==1) return '';
+ try{
+  const decipher=crypto.createDecipheriv('aes-256-gcm',githubEncryptionKey(),Buffer.from(payload.iv,'base64url'));
+  decipher.setAuthTag(Buffer.from(payload.tag,'base64url'));
+  return Buffer.concat([decipher.update(Buffer.from(payload.data,'base64url')),decipher.final()]).toString('utf8');
+ }catch{return '';}
+}
+async function githubTokenFor(profile,client){
+ const {data:user,error}=await client.auth.admin.getUserById(profile.id);
+ if(error)throw error;
+ const token=decryptGithubToken(user?.app_metadata?.github_token_encrypted);
+ if(!token)throw Object.assign(Error('اربط حساب GitHub بإدخال التوكن من داخل التطبيق'),{status:409});
+ return token;
 }
 async function githubRequest(pathname,token){
-  const response=await fetch('https://api.github.com'+pathname,{headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28','user-agent':'IRAQ-STORE'}});
-  const raw=await response.text();
-  let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
-  if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:response.status===401?401:response.status===403?403:502});
-  return data;
+ const response=await fetch('https://api.github.com'+pathname,{headers:{accept:'application/vnd.github+json',authorization:'Bearer '+token,'x-github-api-version':'2022-11-28','user-agent':'IRAQ-STORE'}});
+ const raw=await response.text();
+ let data={};try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
+ if(!response.ok)throw Object.assign(Error('GitHub API: '+(data.message||response.statusText)),{status:response.status===401?401:response.status===403?403:502});
+ return data;
 }
 async function githubRepositoriesFor(profile,client){
-  const token=githubToken();
-  const account=await githubRequest('/user',token);
-  const repositories=[];
-  for(let page=1;page<=10;page++){
-    const result=await githubRequest('/user/repos?per_page=100&sort=updated&affiliation=owner%2Ccollaborator%2Corganization_member&page='+page,token);
-    const batch=Array.isArray(result)?result:[];
-    repositories.push(...batch.map(r=>({id:Number(r.id),full_name:r.full_name,private:!!r.private,default_branch:r.default_branch||'main',permissions:r.permissions||{}})));
-    if(batch.length<100)break;
-  }
-  const {data:user,error}=await client.auth.admin.getUserById(profile.id);
-  if(error)throw error;
-  return {repositories,account:account.login||'',selected:user?.app_metadata?.github_selected_repository||null};
+ const token=await githubTokenFor(profile,client);
+ const account=await githubRequest('/user',token);
+ const repositories=[];
+ for(let page=1;page<=10;page++){
+  const result=await githubRequest('/user/repos?per_page=100&sort=updated&affiliation=owner%2Ccollaborator%2Corganization_member&page='+page,token);
+  const batch=Array.isArray(result)?result:[];
+  repositories.push(...batch.map(r=>({id:Number(r.id),full_name:r.full_name,private:!!r.private,default_branch:r.default_branch||'main',permissions:r.permissions||{}})));
+  if(batch.length<100)break;
+ }
+ const {data:user,error}=await client.auth.admin.getUserById(profile.id);
+ if(error)throw error;
+ return {repositories,account:account.login||'',selected:user?.app_metadata?.github_selected_repository||null};
 }
 
 function setup(){
@@ -135,16 +155,40 @@ module.exports=async function(req,res){
   if(a==='github_connect'){
    const current=await actor(req),profile=current?.profile;
    if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
-   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة لحسابات المطورين فقط'});
-   const account=await githubRequest('/user',githubToken());
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
+   const token=await githubTokenFor(profile,client);
+   const account=await githubRequest('/user',token);
    return send(res,200,{connected:true,account:account.login||''});
+  }
+  if(a==='github_save_token'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
+   const token=clean(b.token);
+   if(!/^github_pat_[A-Za-z0-9_]+$/.test(token)&&!/^ghp_[A-Za-z0-9]+$/.test(token))return send(res,400,{error:'صيغة التوكن غير صحيحة. استخدم Fine-grained أو Classic Personal Access Token.'});
+   const account=await githubRequest('/user',token);
+   const {data:user,error}=await client.auth.admin.getUserById(profile.id);if(error)throw error;
+   const meta={...(user.app_metadata||{}),github_token_encrypted:encryptGithubToken(token),github_account_login:account.login||'',github_token_saved_at:new Date().toISOString()};
+   delete meta.github_app_installation_id;delete meta.github_account_type;delete meta.github_connected_at;
+   const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
+   return send(res,200,{ok:true,account:account.login||''});
+  }
+  if(a==='github_disconnect'){
+   const current=await actor(req),profile=current?.profile;
+   if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+   if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
+   const {data:user,error}=await client.auth.admin.getUserById(profile.id);if(error)throw error;
+   const meta={...(user.app_metadata||{})};delete meta.github_token_encrypted;delete meta.github_account_login;delete meta.github_token_saved_at;delete meta.github_selected_repository;
+   const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
+   return send(res,200,{ok:true});
   }
   if(a==='github_status'){
    const current=await actor(req),profile=current?.profile;
    if(!profile||profile.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
    if(!['developer','super_admin'].includes(profile.role))return send(res,403,{error:'ميزة GitHub متاحة للمطورين فقط'});
-   const account=await githubRequest('/user',githubToken());
-   return send(res,200,{connected:true,account:account.login||''});
+   const {data:user,error}=await client.auth.admin.getUserById(profile.id);if(error)throw error;
+   const token=decryptGithubToken(user?.app_metadata?.github_token_encrypted);
+   return send(res,200,{connected:!!token,account:user?.app_metadata?.github_account_login||''});
   }
   if(a==='github_repositories'){
    const current=await actor(req),profile=current?.profile;
