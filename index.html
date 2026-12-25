@@ -207,7 +207,7 @@ async function start() {
   settings.primary_color ||= '#0A84FF';
   const brand = settings.store_name || STORE_NAME;
   document.title = $('#brand').textContent = $('.name').textContent = brand;
-  document.documentElement.style.setProperty('--c', s.primary_color);
+  document.documentElement.style.setProperty('--c', settings.primary_color);
   const session = (await sb.auth.getSession()).data.session;
   document.body.classList.toggle('out', !session);
   if (!session) return login();
