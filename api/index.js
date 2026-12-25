@@ -310,6 +310,29 @@ module.exports=async function(req,res){
    const {error:ve}=await client.from('nexora_app_versions').insert({app_id:app.id,version_name:x.version,version_code:x.code,size_bytes:x.size,min_sdk:x.minSdk,status:versionStatus,object_key:k,sha256:sha});if(ve){await client.from('nexora_apps').update({is_published:false,status:'pending'}).eq('id',app.id);throw ve;}
    await audit(p,publishNow?'publish_app_directly':'submit_app',app.id,{sha256:sha,status:appStatus});return send(res,200,{name:app.name,version:x.version,published:publishNow,status:appStatus});
   }
+  if(a==='submit_version'){
+   if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
+   const app=await ownApp(b.app_id);
+   if(app.owner_id!==p.id&&p.role!=='super_admin')return send(res,403,{error:'لا يمكنك تحديث تطبيق لا تملكه'});
+   if(!app.is_published||app.status!=='published')return send(res,409,{error:'هذا التطبيق غير منشور حالياً؛ أرسل إصداراً للمراجعة من الإدارة أولاً.'});
+   const k=clean(b.key);
+   if(!ownedApkKey(k,p.id))return send(res,400,{error:'مفتاح APK غير صالح أو لا يخص حسابك'});
+   const x=await apkInfo(k);
+   if(!x.package||x.package!==app.package_name)return send(res,409,{error:'اسم الحزمة (package name) مختلف عن التطبيق الأصلي. لا يمكن اعتباره تحديثاً.'});
+   const {data:versions,error:ve}=await client.from('nexora_app_versions').select('version_code,version_name').eq('app_id',app.id);
+   if(ve)throw ve;
+   const maxCode=Math.max(0,...(versions||[]).map(v=>Number(v.version_code)||0));
+   if(!Number.isSafeInteger(x.code)||x.code<=maxCode)return send(res,409,{error:'رقم البناء versionCode يجب أن يكون أكبر من آخر إصدار ('+maxCode+').'});
+   const {data:existing,error:ee}=await client.from('nexora_app_versions').select('id').eq('app_id',app.id).eq('sha256',x.sha256).maybeSingle();
+   if(ee)throw ee;
+   if(existing)return send(res,409,{error:'هذا الملف مرفوع مسبقاً ولا يمثل ملف تحديث جديداً.'});
+   const {data:v,error}=await client.from('nexora_app_versions').insert({app_id:app.id,version_name:x.version,version_code:x.code,size_bytes:x.size,min_sdk:x.minSdk,status:'approved',object_key:k,sha256:x.sha256}).select('id,version_name,version_code,status').single();
+   if(error)throw error;
+   const {error:ae}=await client.from('nexora_apps').update({version:x.version,updated_at:new Date().toISOString(),is_published:true,status:'published'}).eq('id',app.id);
+   if(ae){await client.from('nexora_app_versions').update({status:'rejected'}).eq('id',v.id);throw ae;}
+   await audit(p,'publish_app_update',app.id,{version_name:x.version,version_code:x.code,sha256:x.sha256,release_notes:clean(b.release_notes).slice(0,1500)});
+   return send(res,200,{ok:true,published:true,version:v.version_name,version_code:v.version_code});
+  }
   if(a==='edit'){const app=await ownApp(b.id);const patch={};if(typeof b.name==='string')patch.name=clean(b.name).slice(0,80);if(typeof b.description==='string'){patch.description=clean(b.description).slice(0,3000);patch.summary=patch.description.slice(0,180);}patch.updated_at=new Date().toISOString();const {error}=await client.from('nexora_apps').update(patch).eq('id',app.id);if(error)throw error;await audit(p,'edit_app',app.id,patch);return send(res,200,{ok:true});}
   if(a==='delete_app'){const app=await ownApp(b.id);const {error}=await client.from('nexora_apps').update({is_published:false,status:'suspended',updated_at:new Date().toISOString()}).eq('id',app.id);if(error)throw error;await audit(p,'suspend_app',app.id);return send(res,200,{ok:true,soft_deleted:true});}
   if(a==='review_file'){requirePermission(p,'apps');const {data:v,error}=await client.from('nexora_app_versions').select('object_key').eq('id',b.id).single();if(error)throw error;return send(res,200,{url:/^https:\/\//i.test(v.object_key)?v.object_key:await signed(v.object_key)});}
