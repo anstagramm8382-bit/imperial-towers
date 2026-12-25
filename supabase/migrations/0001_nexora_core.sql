@@ -115,19 +115,19 @@ create policy "nexora profile update self" on public.nexora_profiles for update 
 using (id=(select auth.uid()) and role='developer')
 with check (id=(select auth.uid()) and role='developer');
 
-create policy "nexora categories public read" on public.nexora_categories for select to anon,authenticated using (active or (select public.nexora_is_admin()));
+create policy "nexora categories public read" on public.nexora_categories for select to anon,authenticated using (active or (select private.nexora_is_admin()));
 create policy "nexora categories admin manage" on public.nexora_categories for all to authenticated
-using ((select public.nexora_is_admin())) with check ((select public.nexora_is_admin()));
+using ((select private.nexora_is_admin())) with check ((select private.nexora_is_admin()));
 
 create policy "nexora published apps public read" on public.nexora_apps for select to anon,authenticated
-using (status='published' or owner_id=(select auth.uid()) or (select public.nexora_is_admin()));
+using (status='published' or owner_id=(select auth.uid()) or (select private.nexora_is_admin()));
 create policy "nexora developers submit apps" on public.nexora_apps for insert to authenticated
 with check (owner_id=(select auth.uid()) and status='pending');
 create policy "nexora developers edit pending apps" on public.nexora_apps for update to authenticated
 using (owner_id=(select auth.uid()) and status in ('pending','rejected'))
 with check (owner_id=(select auth.uid()) and status='pending');
 create policy "nexora admins manage apps" on public.nexora_apps for all to authenticated
-using ((select public.nexora_is_admin())) with check ((select public.nexora_is_admin()));
+using ((select private.nexora_is_admin())) with check ((select private.nexora_is_admin()));
 
 create policy "nexora reviews public read" on public.nexora_reviews for select to anon,authenticated using (true);
 create policy "nexora users add own review" on public.nexora_reviews for insert to authenticated
@@ -137,19 +137,19 @@ using (user_id=(select auth.uid())) with check (user_id=(select auth.uid()));
 create policy "nexora users delete own review" on public.nexora_reviews for delete to authenticated
 using (user_id=(select auth.uid()));
 create policy "nexora admins manage reviews" on public.nexora_reviews for all to authenticated
-using ((select public.nexora_is_admin())) with check ((select public.nexora_is_admin()));
+using ((select private.nexora_is_admin())) with check ((select private.nexora_is_admin()));
 
 create policy "nexora reports create" on public.nexora_reports for insert to authenticated
 with check (reporter_id=(select auth.uid()));
 create policy "nexora reports reporter or admin read" on public.nexora_reports for select to authenticated
-using (reporter_id=(select auth.uid()) or (select public.nexora_is_admin()));
+using (reporter_id=(select auth.uid()) or (select private.nexora_is_admin()));
 create policy "nexora admins manage reports" on public.nexora_reports for update to authenticated
-using ((select public.nexora_is_admin())) with check ((select public.nexora_is_admin()));
+using ((select private.nexora_is_admin())) with check ((select private.nexora_is_admin()));
 
 create policy "nexora admin logs admin read" on public.nexora_admin_logs for select to authenticated
-using ((select public.nexora_is_admin()));
+using ((select private.nexora_is_admin()));
 create policy "nexora admin logs admin insert" on public.nexora_admin_logs for insert to authenticated
-with check ((select public.nexora_is_admin()));
+with check ((select private.nexora_is_admin()));
 
 grant select on public.nexora_categories,public.nexora_apps,public.nexora_reviews to anon,authenticated;
 grant insert,update,delete on public.nexora_reviews to authenticated;
