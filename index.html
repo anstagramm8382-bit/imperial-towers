@@ -279,7 +279,7 @@ header{display:flex;gap:14px;align-items:center}
 
 /* Personal account and workspace separation */
 .profile-hero{display:flex;align-items:center;gap:20px;padding:30px;border-radius:26px;border:1px solid #c7a96a44;background:radial-gradient(circle at 12% 20%,#c7a96a22,transparent 34%),linear-gradient(120deg,#172a43,#0b1524 75%);box-shadow:0 22px 55px #0004;margin:18px 0}
-.profile-avatar{width:82px;height:82px;display:grid;place-items:center;border-radius:25px;background:linear-gradient(145deg,#e4ce9c,#987640);color:#142033;font-size:34px;font-weight:900;box-shadow:0 12px 30px #c6a76a35}
+.profile-avatar{overflow:hidden;position:relative;width:82px;height:82px;display:grid;place-items:center;border-radius:25px;background:linear-gradient(145deg,#e4ce9c,#987640);color:#142033;font-size:34px;font-weight:900;box-shadow:0 12px 30px #c6a76a35}
 .profile-identity{min-width:0;flex:1}.profile-kicker{display:block;color:#d5b978;font-size:10px;font-weight:800;letter-spacing:1.8px}
 .profile-identity h1{font-size:clamp(24px,4vw,34px);margin:6px 0;color:#f5f2ea}.profile-identity p{margin:0;color:#aab8ca;font-size:13px;overflow-wrap:anywhere}.profile-identity p span{color:#e2c98f}
 .profile-status{font-size:11px;color:#8fe0bd;background:#17382f;border:1px solid #4bb88a55;border-radius:30px;padding:8px 12px;white-space:nowrap}
@@ -791,13 +791,13 @@ const pages = {
     const roleLabel = me.role === 'super_admin' ? 'مالك المتجر' : me.role === 'admin' ? 'مدير' : me.role === 'moderator' ? 'مشرف' : me.role === 'developer' ? 'مطور' : 'مستخدم';
     view.innerHTML = `
       <section class="profile-hero">
-        <div class="profile-avatar">${esc((me.display_name||'م').slice(0,1).toUpperCase())}</div>
+        <div class="profile-avatar" id="profile-avatar-preview">${me.avatar_url ? '<img src="'+esc(me.avatar_url)+'" alt="الصورة الشخصية" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">' : esc((me.display_name||'م').slice(0,1).toUpperCase())}</div>
         <div class="profile-identity"><span class="profile-kicker">IRAQ STORE · MY ACCOUNT</span><h1>${esc(me.display_name||'مستخدم')}</h1><p>${esc(me.email||'')} · <span>${roleLabel}</span></p></div>
         <span class="profile-status">● حساب نشط</span>
       </section>
       <section class="profile-card">
         <div class="profile-card-head"><div><span class="profile-kicker">PERSONAL SPACE</span><h2>بياناتي الشخصية</h2><p>عدّل الاسم الظاهر للآخرين. بريد الدخول لا يتغير من هنا.</p></div><span class="profile-symbol">♙</span></div>
-        <form id="profile-form" class="profile-form">
+        <div class="profile-photo-tools" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px"><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="profile-avatar-pick" class="profile-save">تغيير الصورة الشخصية</button><small id="profile-avatar-feedback" aria-live="polite">PNG أو JPG أو WEBP · حتى 3 MB</small></div><form id="profile-form" class="profile-form">
           <label>الاسم الظاهر<input id="profile-name" maxlength="80" required value="${esc(me.display_name||'')}" placeholder="اكتب اسمك"></label>
           <label>البريد الإلكتروني<input value="${esc(me.email||'')}" readonly disabled></label>
           <button type="submit" class="profile-save">حفظ التغييرات</button>
@@ -808,6 +808,24 @@ const pages = {
         <div><span class="profile-kicker">WORKSPACE SWITCHER</span><h2>مساحة العمل</h2><p>حسابك الشخصي منفصل عن أدوات إدارة المتجر.</p></div>
         ${isAdmin ? '<button type="button" id="open-admin-workspace" class="profile-admin-switch"><span>▦</span><span><b>الانتقال إلى حساب الإدارة</b><small>لوحة التحكم وإدارة المتجر</small></span><i>←</i></button>' : '<div class="profile-user-note">أنت تستخدم المساحة الشخصية</div>'}
       </section>`;
+    const avatarInput=$('#profile-avatar-file'),avatarPick=$('#profile-avatar-pick'),avatarFeedback=$('#profile-avatar-feedback');
+    avatarPick.onclick=()=>avatarInput.click();
+    avatarInput.onchange=()=>run(async()=>{
+      const file=avatarInput.files?.[0];if(!file)return;
+      if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('اختر صورة PNG أو JPG أو WEBP.');
+      if(file.size>3*1024*1024)throw new Error('حجم الصورة يجب ألا يتجاوز 3 ميغابايت.');
+      avatarPick.disabled=true;avatarPick.textContent='جار رفع الصورة…';avatarFeedback.textContent='جار رفع الصورة وحفظها…';
+      try{
+        const {key,token}=await api('profile_avatar_upload_url',{type:file.type,size:file.size});
+        const {data,error}=await sb.storage.from('iraq-store-files').uploadToSignedUrl(key,token,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+        if(error)throw new Error('فشل رفع الصورة: '+(error.message||'خطأ في التخزين'));
+        const saved=await api('profile_avatar_set',{key});
+        me.avatar_key=saved.avatar_key;me.avatar_url=saved.avatar_url;
+        const preview=$('#profile-avatar-preview');preview.innerHTML='';
+        const img=document.createElement('img');img.src=saved.avatar_url;img.alt='الصورة الشخصية';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:inherit';preview.append(img);
+        avatarFeedback.textContent='تم حفظ الصورة الشخصية بنجاح.';
+      }finally{avatarPick.disabled=false;avatarPick.textContent='تغيير الصورة الشخصية';avatarInput.value='';}
+    });
     $('#profile-form').onsubmit = async e => {
       e.preventDefault();
       const name = $('#profile-name').value.trim();
