@@ -33,8 +33,14 @@ function decryptGithubToken(payload){
 async function githubTokenFor(profile,client){
  const {data:user,error}=await client.auth.admin.getUserById(profile.id);
  if(error)throw error;
- const token=decryptGithubToken(user?.app_metadata?.github_token_encrypted);
- if(!token)throw Object.assign(Error('اربط حساب GitHub بإدخال التوكن من داخل التطبيق'),{status:409});
+ const encrypted=user?.app_metadata?.github_token_encrypted;
+ const token=decryptGithubToken(encrypted);
+ if(!token){
+  const message=encrypted
+   ? 'بيانات توكن GitHub محفوظة، لكن تعذر فك تشفيرها. أعد ربط التوكن مرة واحدة بعد تحديث النظام.'
+   : 'ماكو توكن محفوظ لهذا الحساب. اربط GitHub بإدخال التوكن من داخل التطبيق.';
+  throw Object.assign(Error(message),{status:409});
+ }
  return token;
 }
 async function githubRequest(pathname,token,options={}){
