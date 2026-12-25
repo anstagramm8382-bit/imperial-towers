@@ -71,15 +71,22 @@ insert into public.nexora_categories(id,name,icon,sort_order) values
  ('apps','تطبيقات','▤',1),('games','ألعاب','◈',2),('tools','أدوات','✦',3)
 on conflict(id) do nothing;
 
-create or replace function public.nexora_is_admin()
-returns boolean language sql stable security invoker
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.nexora_is_admin()
+returns boolean language sql stable security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1 from public.nexora_profiles p
     where p.id = (select auth.uid()) and p.role = 'super_admin'
   );
-$$;
+$;
+revoke all on function private.nexora_is_admin() from public, anon;
+grant execute on function private.nexora_is_admin() to authenticated;
+revoke all on function public.nexora_create_profile() from public, anon, authenticated;
 
 create or replace function public.nexora_create_profile()
 returns trigger language plpgsql security definer
@@ -105,7 +112,7 @@ alter table public.nexora_reports enable row level security;
 alter table public.nexora_admin_logs enable row level security;
 
 create policy "nexora profile read self or admin" on public.nexora_profiles for select to authenticated
-using (id=(select auth.uid()) or (select public.nexora_is_admin()));
+using (id=(select auth.uid()) or (select private.nexora_is_admin()));
 create policy "nexora profile update self" on public.nexora_profiles for update to authenticated
 using (id=(select auth.uid()) and role='developer')
 with check (id=(select auth.uid()) and role='developer');
