@@ -79,7 +79,9 @@ const pages = {
   async account() {
     if (me) {
       view.innerHTML = `<p>${esc(me.display_name)} — ${me.role}</p>`;
-      return view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); location.reload(); }));
+      if (['super_admin', 'admin', 'moderator'].includes(me.role)) view.append(btn('فتح لوحة الإدارة', () => { location.hash = 'admin'; }));
+      view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); location.reload(); }));
+      return;
     }
   },
   async dev() {
