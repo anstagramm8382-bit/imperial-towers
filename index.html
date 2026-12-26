@@ -919,7 +919,7 @@ body .admin-nav button:not(.active){background:transparent!important}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 26</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 27</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
@@ -1345,8 +1345,9 @@ const pages = {
     ];
     const tabs=[
       ['overview','◈','نظرة عامة'],['review','◷','مراجعة التطبيقات'],
-      ['apps','▣','إدارة التطبيقات'],['users','♙','المستخدمون'],
-      ['settings','⚙','الإعدادات'],['audit','≋','سجل الإدارة']
+      ['apps','▣','التطبيقات'],['users','♙','المستخدمون'],['reports','⚑','البلاغات'],['categories','▦','التصنيفات'],
+      ['settings','⚙','الإعدادات'],['storage','▤','التخزين'],['stats','▥','الإحصائيات'],['permissions','♙','الصلاحيات'],
+      ['verification','✓','التوثيق'],['review_reports','⚐','بلاغات التقييمات'],['audit','≋','سجل الإدارة']
     ];
     view.innerHTML=`<div class="admin-shell">
       <aside class="admin-side">
@@ -1364,7 +1365,7 @@ const pages = {
       </section>
     </div>`;
     const content=view.querySelector('#admin-content'),nav=view.querySelector('#admin-nav'),overview=view.querySelector('#admin-overview'),title=view.querySelector('#admin-title'),subtitle=view.querySelector('#admin-subtitle');
-     const sectionInfo={overview:['مركز التحكم','لوحة قيادة المتجر — نظرة واضحة على المحتوى والمستخدمين والنشاط.'],review:['مراجعة التطبيقات','راجع الإصدارات الجديدة قبل إتاحتها للمستخدمين.'],apps:['إدارة التطبيقات','تحكم بالتطبيقات المنشورة وحالتها وظهورها.'],users:['إدارة المستخدمين','إدارة الحسابات والصلاحيات وحالة الوصول.'],settings:['إعدادات المتجر','تحكم بإعدادات التشغيل والهوية.'],audit:['سجل الإدارة','راجع العمليات التي نُفذت داخل لوحة الإدارة.']};
+     const sectionInfo={overview:['مركز التحكم','ملخص المتجر والنشاط.'],review:['مراجعة التطبيقات','راجع الإصدارات الجديدة قبل إتاحتها.'],apps:['التطبيقات','إدارة النشر والتمييز والحالة.'],users:['المستخدمون','إدارة الحسابات وحالة الوصول.'],reports:['البلاغات','راجع بلاغات التطبيقات.'],categories:['التصنيفات','إضافة التصنيفات وتعديلها وإخفاؤها.'],settings:['الإعدادات','إعدادات التشغيل والهوية.'],storage:['التخزين','مراقبة الحصة المشتركة ومخازن الملفات.'],stats:['الإحصائيات','التحميلات والتقارير.'],permissions:['الصلاحيات','إدارة أدوار المشرفين.'],verification:['طلبات التوثيق','مراجعة طلبات توثيق الحسابات.'],review_reports:['بلاغات التقييمات','مراجعة البلاغات على التقييمات.'],audit:['سجل الإدارة','راجع العمليات التي نُفذت داخل لوحة الإدارة.']};
     const panel=(title,sub='')=>{content.innerHTML=`<div class="admin-panel-head"><div><h2>${title}</h2>${sub?`<small style="color:#8fa7c4">${sub}</small>`:''}</div></div><div class="admin-list" id="admin-list"></div>`;return content.querySelector('#admin-list');};
     const row=(parent,title,meta,actions=[],status='')=>{
       const d=document.createElement('div');d.className='admin-row';
@@ -1377,12 +1378,12 @@ const pages = {
     };
     const empty=p=>{if(!p.children.length){const d=document.createElement('div');d.className='admin-empty';d.textContent='لا توجد عناصر لعرضها حالياً';p.append(d);}};
     const act=(label,a,body,kind='')=>{const b=btn(label,async()=>{await api(a,body);await show(current);});if(kind)b.classList.add(kind);return b;};
-    let current='overview';
+    let current='overview',showSequence=0;
     async function show(tab){
-      current=tab;
+      current=tab;const sequence=++showSequence;
        const info=sectionInfo[tab]||sectionInfo.overview;
        title.textContent=info[0];subtitle.textContent=info[1];
-       overview.hidden=tab!=='overview';content.hidden=tab==='overview';
+       overview.hidden=tab!=='overview';content.hidden=tab==='overview';if(tab!=='overview')content.innerHTML='<div class="admin-loading" role="status">جارٍ تحميل القسم…</div>';
        nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===tab));
       if(tab==='overview'){
         const list=panel('ملخص النشاط','آخر العناصر التي تحتاج انتباهك');
@@ -1396,7 +1397,7 @@ const pages = {
       }
       if(tab==='review'){
         const list=panel('مراجعة التطبيقات','راجع تفاصيل التطبيق قبل إتاحته للمستخدمين');
-        const items=await q(sb.from('nexora_app_versions').select('id,version_name,sha256,nexora_apps(name,package_name,developer_name,description)').eq('status','pending'));
+        const items=await q(sb.from('nexora_app_versions').select('id,version_name,sha256,nexora_apps(name,package_name,developer_name,description)').eq('status','pending'));if(sequence!==showSequence)return;
         for(const v of items)row(list,v.nexora_apps?.name||'تطبيق',`الإصدار ${v.version_name} · ${v.nexora_apps?.package_name||''} · ${v.nexora_apps?.developer_name||''} · SHA: ${v.sha256||'—'}`,[
           btn('تنزيل للفحص',async()=>location.href=(await api('review_file',{id:v.id})).url),
           act('قبول','review',{id:v.id,approve:true}),
@@ -1407,7 +1408,7 @@ const pages = {
       if(tab==='apps'){
         const list=panel('إدارة التطبيقات','تحكم بالنشر والتمييز وحالة كل تطبيق');
         const search=document.createElement('input');search.className='admin-search';search.placeholder='ابحث باسم التطبيق أو المطور';content.querySelector('.admin-panel-head').append(search);
-        const items=await q(sb.from('nexora_apps').select('*').order('created_at',{ascending:false}).limit(200));
+        const items=await q(sb.from('nexora_apps').select('*').order('created_at',{ascending:false}).limit(200));if(sequence!==showSequence)return;
         const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase()))){
           const deleted=a.status==='deleted',suspended=a.status==='suspended';
           const card=(label,kind,fn,disabled=false)=>{const b=btn(label,fn);b.classList.add('app-action-card',kind);b.disabled=disabled;return b;};
@@ -1429,7 +1430,7 @@ const pages = {
       if(tab==='users'){
         const list=panel('إدارة المستخدمين','ابحث عن الحسابات وغيّر حالة الوصول');
         const search=document.createElement('input');search.className='admin-search';search.placeholder='ابحث باسم المستخدم أو البريد';content.querySelector('.admin-panel-head').append(search);
-        const items=await q(sb.from('nexora_profiles').select('*').limit(300));
+        const items=await q(sb.from('nexora_profiles').select('*').limit(300));if(sequence!==showSequence)return;
         const draw=()=>{list.innerHTML='';for(const u of items.filter(x=>(x.display_name||'').toLowerCase().includes(search.value.toLowerCase())||(x.email||'').toLowerCase().includes(search.value.toLowerCase())))row(list,u.display_name||'مستخدم',`${u.email||u.id} · الصلاحية: ${u.role}`,[
           ...(u.id===me.id?[]:[act(u.status==='active'?'حظر الحساب':'فك الحظر','user_status',{id:u.id,status:u.status==='active'?'banned':'active'},'muted')])
         ],u.status==='active'?'نشط':'متوقف');empty(list);};
@@ -1437,16 +1438,56 @@ const pages = {
       }
       if(tab==='settings'){
         const list=panel('إعدادات المتجر','إعدادات التشغيل والهوية');
-        const items=await q(sb.from('nexora_settings').select('*'));
+        const items=await q(sb.from('nexora_settings').select('*'));if(sequence!==showSequence)return;
         const editSetting=async(key,currentValue,label)=>{const f=await ask('تعديل '+label,[['v',key,currentValue]]);if(!f)return;const value=Math.max(1,Math.min(1000,Math.floor(Number(f.v)||1)));await api('save_setting',{key,value});await show(current);};
         const maxApps=items.find(s=>s.key==='max_apps_per_developer');
         row(list,'الحد الأقصى لتطبيقات المطوّر',String(maxApps?.value ?? 10),[btn('تعديل الحد',()=>editSetting('max_apps_per_developer',maxApps?.value ?? 10,'عدد التطبيقات لكل مطوّر'))],'قابل للتغيير');
         for(const s of items)row(list,s.key,String(s.value),[btn('تعديل',async()=>{const f=await ask('تعديل الإعداد',[['v',s.key,s.value]]);if(!f)return;const t=f.v;const value=typeof s.value==='number'?Number(t):typeof s.value==='boolean'?t==='true':t;await api('save_setting',{key:s.key,value});await show(current);})]);
         empty(list);return;
       }
+      if(tab==='reports'){
+        const list=panel('بلاغات التطبيقات','آخر البلاغات الواردة');
+        const items=await q(sb.from('nexora_reports').select('*,nexora_apps(name)').order('id',{ascending:false}).limit(100));
+        if(sequence!==showSequence)return;
+        for(const r of items){const actions=r.decision?[]:[btn('إيقاف التطبيق',async()=>{if(!confirm('إيقاف التطبيق بسبب البلاغ؟'))return;await api('decide',{id:r.id,unpublish:true});await show(current);}),btn('رفض البلاغ',async()=>{await api('decide',{id:r.id});await show(current);})];row(list,r.nexora_apps?.name||'تطبيق محذوف',(r.reason||'')+' · '+(r.details||'')+' · '+(r.reporter_email||''),actions,r.decision||'معلق');}
+        empty(list);return;
+      }
+      if(tab==='categories'){
+        const list=panel('تصنيفات المتجر','إدارة التصنيفات');
+        const save=async c=>{const f=await ask('التصنيف',[['name','الاسم',c.name||''],['sort_order','الترتيب',c.sort_order??0],['icon','الأيقونة',c.icon||'▣']]);if(!f?.name)return;await api('category',{id:c.id,...f});cats=await q(sb.from('nexora_categories').select('*').eq('active',true).order('sort_order'));await show(current);};
+        for(const c of cats)row(list,c.name,'الأيقونة: '+(c.icon||'▣')+' · الترتيب: '+(c.sort_order??0),[btn('تعديل',()=>save(c)),btn('إخفاء',async()=>{if(!confirm('إخفاء التصنيف؟'))return;await api('category',{id:c.id,remove:true});cats=cats.filter(x=>x.id!==c.id);await show(current);})]);
+        row(list,'إضافة تصنيف','إنشاء تصنيف جديد',[btn('إضافة',()=>save({}))]);return;
+      }
+      if(tab==='storage'){
+        const list=panel('التخزين المشترك','بيانات الحصة لجميع المستخدمين');
+        const d=await api('storage');if(sequence!==showSequence)return;const x=d.shared||{},p=d.breakdown||{},r=p.r2||{},u=p.supabase||{},v=p.vercelBlob||{};
+        row(list,'الحصة المشتركة',(Number(x.usedBytes||0)/1073741824).toFixed(2)+' GB من 10 GB · المتبقي '+(Number(x.remainingBytes||0)/1073741824).toFixed(2)+' GB');
+        row(list,'نسبة الاستخدام',(x.percent||0)+'% · '+(x.files||0)+' ملف');
+        row(list,'Cloudflare R2',(r.files??r.count??0)+' ملف · '+(Number(r.bytes||0)/1048576).toFixed(1)+' MB');
+        row(list,'Supabase Storage',(u.files??u.count??0)+' ملف · '+(Number(u.bytes||0)/1048576).toFixed(1)+' MB');
+        row(list,'Vercel Blob',(v.files??v.count??0)+' ملف · '+(Number(v.bytes||0)/1048576).toFixed(1)+' MB');if(d.note)row(list,'ملاحظة',d.note);return;
+      }
+      if(tab==='stats'){
+        const list=panel('إحصائيات التحميلات','بيانات آخر سنة');const d=await api('stats');if(sequence!==showSequence)return;
+        const totals={};for(const x of d.rows||[])totals[x.day]=(totals[x.day]||0)+Number(x.total||0);
+        for(const [day,n] of Object.entries(totals))row(list,day,n+' تحميل');
+        const exportButton=btn('تصدير CSV',()=>{const cell=v=>'\"'+String(v).replace(/^[=+\\-@]/,\"'      if(tab==='audit'){\").replace(/\"/g,'\"\"')+'\"';const a=document.createElement('a');a.download='iraq-store-downloads.csv';a.href=URL.createObjectURL(new Blob(['\\ufeffday,app,downloads\\n'+(d.rows||[]).map(x=>[x.day,x.app,x.total].map(cell).join(',')).join('\\n')],{type:'text/csv;charset=utf-8'}));a.click();});content.querySelector('.admin-panel-head').append(exportButton);empty(list);return;
+      }
+      if(tab==='permissions'){
+        const list=panel('الصلاحيات','إدارة أدوار المشرفين — للمالك فقط');if(me.role!=='super_admin'){row(list,'غير متاح','هذه الصفحة مخصصة للمالك.');return;}
+        const users=await q(sb.from('nexora_profiles').select('*').neq('id',me.id).limit(200));if(sequence!==showSequence)return;
+        for(const u of users)row(list,u.display_name||u.email||'مستخدم','الدور: '+u.role+' · '+((u.permissions||[]).join(', ')||'لا توجد صلاحيات'),[btn('تعديل',async()=>{const f=await ask('الصلاحيات',[['role','user / developer / moderator / admin',u.role],['p','apps,users,reports,categories,settings,storage,audit',(u.permissions||[]).join(',')]]);if(!f)return;await api('set_role',{id:u.id,role:f.role.trim(),permissions:f.p.split(',').map(x=>x.trim())});await show(current);})]);
+        empty(list);return;
+      }
+      if(tab==='verification'||tab==='review_reports'){
+        const list=panel(tab==='verification'?'طلبات التوثيق':'بلاغات التقييمات','يتم جلب البيانات عند فتح هذا القسم فقط');const d=await api('moderation',{});if(sequence!==showSequence)return;
+        if(tab==='verification'){for(const x of d.verifications||[]){const u=x.user||{};const actions=x.status==='pending'?[btn('توثيق',async()=>{await api('verify_decide',{id:x.user_id,status:'verified'});await show(current);}),btn('رفض',async()=>{await api('verify_decide',{id:x.user_id,status:'rejected'});await show(current);})]:[btn('إلغاء التوثيق',async()=>{await api('verify_decide',{id:x.user_id,status:'revoked'});await show(current);})];row(list,u.display_name||u.email||'حساب',x.note||x.status,actions,x.status);}}
+        else{for(const x of d.reports||[]){const review=x.review||{};row(list,review.body||'تقييم','سبب البلاغ: '+(x.reason||'—'),[btn('حذف المراجعة',async()=>{await api('report_decide',{app_id:x.app_id,user_id:x.review_user_id,remove:true});await show(current);}),btn('تجاهل',async()=>{await api('report_decide',{app_id:x.app_id,user_id:x.review_user_id});await show(current);})]);}}
+        empty(list);return;
+      }
       if(tab==='audit'){
         const list=panel('سجل الإدارة','آخر العمليات المسجلة على المتجر');
-        const items=await q(sb.from('nexora_audit_log').select('*').order('at',{ascending:false}).limit(60));
+        const items=await q(sb.from('nexora_audit_log').select('*').order('at',{ascending:false}).limit(60));if(sequence!==showSequence)return;
         for(const l of items)row(list,l.action,`${l.at||''} · ${l.actor_name||''} · ${l.target||''} · ${JSON.stringify(l.changes||{})}`);
         empty(list);return;
       }
@@ -1680,85 +1721,7 @@ extend('dev', async () => {
     picker(`صور ${a.name} (حتى 6، تستبدل السابقة وتُعاد للمراجعة)`, true, keys => api('screenshots', { id: a.id, keys }));
 });
 
-extend('admin', async () => {
-  if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return;
-  const has = p => me.role === 'super_admin' || (me.role === 'admin' && (me.permissions || []).includes(p)) || (me.role === 'moderator' && ['apps', 'reports'].includes(p));
-  if (has('reports')) {
-    el('h3', 'البلاغات');
-    for (const r of await q(sb.from('nexora_reports').select('*, nexora_apps(name)').order('id', { ascending: false }).limit(50))) {
-      el('p', `${r.nexora_apps?.name ?? 'محذوف'} — ${r.reason} — ${r.details} — ${r.reporter_email} — القرار: ${r.decision ?? 'معلق'}`);
-      if (!r.decision) view.append(btn('إيقاف التطبيق', async () => { await api('decide', { id: r.id, unpublish: true }); render(); }), ' ',
-        btn('رفض البلاغ', async () => { await api('decide', { id: r.id }); render(); }));
-    }
-  }
-  if (has('categories')) {
-    el('h3', 'التصنيفات');
-    const save = async c => {
-      const f = await ask('التصنيف', [['name', 'الاسم', c.name], ['sort_order', 'الترتيب', c.sort_order ?? 0], ['icon', 'أيقونة (رمز تعبيري)', c.icon]]);
-      if (!f?.name) return;
-      await api('category', { id: c.id, ...f }); location.reload();
-    };
-    for (const c of cats) { el('p', c.name); view.append(btn('تعديل', () => save(c)), ' ', btn('إخفاء', async () => { if (confirm('إخفاء التصنيف؟')) { await api('category', { id: c.id, remove: true }); location.reload(); } })); }
-    el('p', '');
-    view.append(btn('إضافة تصنيف', () => save({})));
-  }
-  if (has('apps')) {
-    el('h3', 'التحميلات: آخر سنة');
-    const { rows } = await api('stats');
-    const mode = el('select', ''), chart = el('div', '');
-    for (const [v, t] of [['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري']]) el('option', t, mode).value = v;
-    const period = d => { if (mode.value === 'month') return d.slice(0, 7); if (mode.value === 'day') return d; const x = new Date(d); x.setUTCDate(x.getUTCDate() - x.getUTCDay()); return x.toISOString().slice(0, 10); };
-    (mode.onchange = () => {
-      chart.textContent = '';
-      const sum = {}; for (const r of rows) sum[period(r.day)] = (sum[period(r.day)] || 0) + Number(r.total);
-      const max = Math.max(1, ...Object.values(sum));
-      for (const [d, n] of Object.entries(sum)) { el('small', `${d}: ${n}`, chart); const m = el('meter', '', chart); m.max = max; m.value = n; m.style.width = '100%'; }
-    })();
-    view.append(btn('تصدير CSV', async () => {
-      const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
-      const x = document.createElement('a'); x.download = 'downloads.csv';
-      x.href = URL.createObjectURL(new Blob(['\ufeffday,app,downloads\n' + rows.map(r => [r.day, r.app, r.total].map(cell).join(',')).join('\n')])); x.click();
-    }));
-  }
-  if (has('storage')) {
-    const storageSection=el('section','');
-    storageSection.className='admin-storage-section';
-    el('h2','التخزين المشترك',storageSection);
-    el('p','إدارة ومراقبة المساحة المستخدمة من جميع مستخدمي المتجر.',storageSection);
-    const storagePanel=el('section','',storageSection);
-    storagePanel.className='card';
-    const refreshStorage=async()=>{
-      const s=await api('storage'), shared=s.shared||{}, b=s.breakdown||s.providers||{}, r2=b.r2||{}, supabase=b.supabase||{}, vercelBlob=b.vercelBlob||{};
-      storagePanel.textContent='';
-      el('h3','الحصة المشتركة — 10 GB',storagePanel);
-      el('p',`المستخدم: ${(shared.usedBytes/1073741824).toFixed(2)} GB من 10 GB`,storagePanel);
-      const meter=el('meter','',storagePanel);meter.min=0;meter.max=100;meter.value=shared.percent||0;meter.style.width='100%';
-      el('p',`المتبقي: ${((shared.remainingBytes||0)/1073741824).toFixed(2)} GB — عدد الملفات: ${shared.files||0}`,storagePanel);
-      el('p',shared.full?'المساحة المشتركة ممتلئة؛ تم إيقاف الرفع الجديد.':'المساحة المشتركة متاحة.',storagePanel);
-      el('hr','',storagePanel);
-      el('h3','تفصيل المخازن',storagePanel);
-      el('p',`Cloudflare R2: ${r2.files??r2.count??0} ملف — ${((r2.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
-      el('p',`Supabase (ملفات قديمة): ${supabase.files??supabase.count??0} ملف — ${((supabase.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
-      el('p',`Vercel Blob (ملفات قديمة): ${vercelBlob.files??vercelBlob.count??0} ملف — ${((vercelBlob.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
-      if(vercelBlob.tracked===false)el('small','تعذر احتساب ملفات Vercel Blob القديمة لأن توكن القراءة غير مهيأ.',storagePanel);
-      el('small',s.note||'',storagePanel);
-      el('p','تنظيف الملفات القديمة غير المرتبطة متوقف مؤقتاً لحماية بيانات المستخدمين.',storagePanel);
-    };
-    storageSection.append(btn('تحديث إحصائيات التخزين',refreshStorage));
-    view.append(storageSection);
-    await refreshStorage();
-  }
-  if (has('settings')) picker('تغيير الشعار', false, async ([key]) => { await api('logo', { key }); location.reload(); });
-  if (me.role === 'super_admin') {
-    el('h3', 'الصلاحيات');
-    for (const u of await q(sb.from('nexora_profiles').select('*').neq('id', me.id).limit(100)))
-      view.append(btn(`${u.display_name} (${u.role})`, async () => {
-        const f = await ask('الصلاحيات', [['role', 'user / developer / moderator / admin', u.role], ['p', 'للمدير: apps,users,reports,categories,settings,storage,audit', (u.permissions || []).join(',')]]); if (!f) return;
-        const role = f.role.trim(), permissions = f.p.split(',').map(x => x.trim());
-        await api('set_role', { id: u.id, role, permissions }); render();
-      }), ' ');
-  }
-});
+
 
 extend('rights', async () => {
   el('h3', 'شروط الاستخدام وسياسة الرفع');
@@ -1784,28 +1747,7 @@ extend('dev', async () => {
   for (const n of list) el('p', `${new Date(n.at).toLocaleDateString('ar')} — ${n.message}`);
 });
 
-extend('admin', async () => {
-  if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return;
-  const week = new Date(Date.now() - 7 * 864e5).toISOString();
-  const count = async (t, f = r => r) => (await f(sb.from(t).select('*', { count: 'exact', head: true }))).count ?? '—';
-  // app_versions has column-level grants, so it is counted by id
-  const rejected = (await sb.from('nexora_app_versions').select('id', { count: 'exact', head: true }).eq('status', 'rejected')).count ?? '—';
-  const apps = await q(sb.from('nexora_apps').select('download_count').limit(1000));
-  const rows = [
-    ['المطورون', await count('nexora_profiles', r => r.eq('role', 'developer'))],
-    ['مستخدمون جدد (7 أيام)', await count('nexora_profiles', r => r.gte('created_at', week))],
-    ['تطبيقات جديدة (7 أيام)', await count('nexora_apps', r => r.gte('created_at', week))],
-    ['إصدارات مرفوضة', rejected],
-    ['البلاغات', await count('nexora_reports')],
-    ['التقييمات', (await api('review_count',{})).count ?? '—'],
-    ['التحميلات', apps.reduce((n, a) => n + a.download_count, 0)]
-  ];
-  const box = el('div', ''); box.className = 'grid';
-  for (const [label, n] of rows) el('div', `${label}: ${n}`, box).className = 'card';
-  const search = el('input', ''); search.placeholder = 'بحث في التطبيقات والمستخدمين';
-  search.oninput = () => { for (const c of view.querySelectorAll(':scope > .card')) c.hidden = !c.textContent.includes(search.value); };
-  view.prepend(box, search);
-});
+
 
 // IRAQ STORE © Ali Khalid Al-Mamouri — storefront
 let scores = {};
@@ -2016,51 +1958,10 @@ extend('app', async id => {
 extend('dev', async () => {
   if ($('#upload-section') && me.role === 'developer') view.append(btn('طلب توثيق الحساب', async () => { const f = await ask('طلب التوثيق', [['note', 'معلومات تثبت هويتك كمطور', '']]); if (f) { await api('verify_request', f); toast('وصل طلبك'); } }));
 });
-extend('admin', async () => {
-  if (!me || !['super_admin', 'admin', 'moderator'].includes(me.role)) return;
-  const data = await api('moderation', {});
-  const card = text => { const c = el('div', ''); c.className = 'card'; el('p', text, c); return c; };
-  const act = (c, label, action, body) => c.append(btn(label, async () => { if (!confirm(label + '؟')) return; await api(action, body); render(); }), ' ');
-  el('h2', `طلبات التوثيق (${data.verifications.length})`);
-  for (const v of data.verifications) {
-    const c = card(`${v.user?.display_name || ''} · ${v.user?.email || ''} · ${v.note || ''}`);
-    if (v.status === 'pending') { act(c, 'توثيق', 'verify_decide', { id: v.user_id, status: 'verified' }); act(c, 'رفض', 'verify_decide', { id: v.user_id, status: 'rejected' }); }
-    else act(c, 'إلغاء التوثيق', 'verify_decide', { id: v.user_id, status: 'revoked' });
-  }
-  el('h2', `بلاغات المراجعات (${data.reports.length})`);
-  for (const r of data.reports) {
-    const c = card(`المراجعة: ${r.review?.body || '—'} · سبب البلاغ: ${r.reason || '—'}`);
-    act(c, 'حذف المراجعة', 'report_decide', { app_id: r.app_id, user_id: r.review_user_id, remove: true });
-    act(c, 'تجاهل البلاغ', 'report_decide', { app_id: r.app_id, user_id: r.review_user_id });
-  }
-});
+
 
 // Runs last: keep storage in its own dedicated administration tab.
-extend('admin', async () => {
-  const shell = view.querySelector('.admin-shell'), nav = view.querySelector('#admin-nav'), main = view.querySelector('.admin-main');
-  if (!shell || !nav || !main) return;
-  const storageSection = view.querySelector('.admin-storage-section');
-  const extras = document.createElement('div'); extras.className = 'admin-extras'; extras.hidden = true;
-  extras.append(...[...view.childNodes].filter(n => n !== shell && n !== storageSection));
-  const storageView = document.createElement('div'); storageView.className = 'admin-storage-view'; storageView.hidden = true;
-  if (storageSection) storageView.append(storageSection);
-  view.append(extras, storageView);
-  const tab = document.createElement('button'); tab.type = 'button'; tab.innerHTML = '<span>☰</span>أدوات أخرى';
-  const storageTab = document.createElement('button'); storageTab.type = 'button'; storageTab.innerHTML = '<span>▤</span>التخزين';
-  nav.append(storageTab, tab);
-  nav.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const isStorage = b === storageTab, isExtras = b === tab;
-    if (!isStorage && !isExtras) {
-      extras.hidden = true; storageView.hidden = true; main.style.display = '';
-      tab.classList.remove('active'); storageTab.classList.remove('active');
-      return;
-    }
-    main.style.display = 'none';
-    extras.hidden = !isExtras; storageView.hidden = !isStorage;
-    nav.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
-  });
-});
+
 
 // Images are uploaded once, during the final submit flow; do not upload on file selection.
 
