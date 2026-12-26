@@ -1109,7 +1109,7 @@ const pages = {
         githubFeedback.textContent = error.message || "تعذر إنشاء المستودع. تحقق من صلاحية Repository creation.";
       } finally { githubCreateButton.disabled = false; }
     });
-    let uploaded = backgroundApk?.url || null, pick = 0, apkIcon = backgroundApk?.inspect?.icon || null, iconPreviewUrl = null;
+    let uploaded = backgroundApk?.url || null, pick = 0, apkIcon = backgroundApk?.inspect?.icon || null, iconPreviewUrl = null, lastUploadPaint = 0;
     const setMockIcon = src => { const box = $('#mock-icon'); box.replaceChildren(); if (src) { const img = document.createElement('img'); img.src = src; img.alt = 'أيقونة التطبيق'; box.append(img); } else box.textContent = 'APP'; };
     const refreshMock = () => { $('#mock-name').textContent = $('#n').value.trim() || 'اسم التطبيق'; const selected = $('#i').files[0]; setMockIcon(iconPreviewUrl || (selected ? null : apkIcon)); };
     $('#n').addEventListener('input', refreshMock);
@@ -1133,11 +1133,15 @@ const pages = {
       try {
         const uploadedKey = await uploadApkFile(f, p => {
           if (backgroundApk?.id !== taskId) return;
-          backgroundApk.progress = p; paintBackgroundUpload();
-          const bar = $('#g'), pct = $('#gp'), status = $('#gs');
-          if (bar) bar.value = p;
-          if (pct) pct.textContent = p + '%';
-          if (status) status.textContent = p >= 100 ? 'اكتمل الرفع — جارٍ الفحص…' : 'جارٍ رفع ملف APK…';
+          backgroundApk.progress = p;
+          const now = Date.now();
+          if (p >= 100 || now - lastUploadPaint >= 180) {
+            lastUploadPaint = now; paintBackgroundUpload();
+            const bar = $('#g'), pct = $('#gp'), status = $('#gs');
+            if (bar) bar.value = p;
+            if (pct) pct.textContent = p + '%';
+            if (status) status.textContent = p >= 100 ? 'اكتمل الرفع — جارٍ الفحص…' : 'جارٍ رفع ملف APK…';
+          }
         });
         const x = await api('inspect', { key: uploadedKey });
         window.lastProof = { key: uploadedKey, proof: x.proof };
@@ -1158,12 +1162,19 @@ const pages = {
         throw e;
       }
     });
-    view.append(btn(me.role === 'super_admin' ? 'نشر التطبيق مباشرة' : 'إرسال للمراجعة', async () => {
+    uploadSection.prepend(btn(me.role === 'super_admin' ? 'نشر التطبيق مباشرة' : 'إرسال للمراجعة', async () => {
       const i = $('#i').files[0];
       if (!uploaded && backgroundApk?.status === 'done') uploaded = backgroundApk.url;
       if (!uploaded) throw new Error(backgroundApk?.status === 'uploading' ? 'الرفع ما زال جارياً بالخلفية، انتظر اكتماله.' : 'انتظر اكتمال رفع وقراءة الملف');
       const imageFiles = [...$('#sh').files].slice(0, 6);
-      const [icon, ...screenshots] = await Promise.all([i ? uploadImage(i, 512) : Promise.resolve(null), ...imageFiles.map(f => uploadImage(f))]);
+      let iconFile = i || null;
+      if (!iconFile && typeof apkIcon === 'string' && apkIcon.startsWith('data:image/')) {
+        const response = await fetch(apkIcon); const blob = await response.blob();
+        if (blob.size && blob.size <= 3 * 1024 * 1024) iconFile = new File([blob], 'app-icon.' + ((blob.type.split('/')[1] || 'png').replace('jpeg','jpg')), {type:blob.type});
+      }
+      const icon = iconFile ? await uploadImage(iconFile, 512) : null;
+      const screenshots = [];
+      for (const imageFile of imageFiles) screenshots.push(await uploadImage(imageFile));
       const key = uploaded;
       const r = await api('submit', { proof: backgroundApk?.url === key ? backgroundApk.inspect?.proof : (window.lastProof?.key === key ? window.lastProof.proof : undefined), key, icon, screenshots, developer: $('#dn').value, name: $('#n').value, category_id: $('#c').value, description: $('#d').value });
       uploaded = null; backgroundApk = null; paintBackgroundUpload(); if ($('#f')) $('#f').value = '';
@@ -1593,7 +1604,7 @@ extend('admin', async () => {
     const storagePanel=el('section','');
     storagePanel.className='card';
     const refreshStorage=async()=>{
-      const s=await api('storage'), shared=s.shared, b=s.breakdown;
+      const s=await api('storage'), shared=s.shared||{}, b=s.breakdown||s.providers||{}, r2=b.r2||{}, supabase=b.supabase||{}, vercelBlob=b.vercelBlob||{};
       storagePanel.textContent='';
       el('h4','الحصة المشتركة لكل المستخدمين — 10GB',storagePanel);
       el('p',`المستخدم: ${(shared.usedBytes/1073741824).toFixed(2)} GB من 10 GB`,storagePanel);
@@ -1602,10 +1613,10 @@ extend('admin', async () => {
       el('p',shared.full?'المساحة المشتركة ممتلئة؛ تم إيقاف الرفع الجديد.':'المساحة المشتركة متاحة.',storagePanel);
       el('hr','',storagePanel);
       el('h4','تفصيل المخازن',storagePanel);
-      el('p',`Cloudflare R2: ${b.r2.files} ملف — ${(b.r2.bytes/1048576).toFixed(1)} MB`,storagePanel);
-      el('p',`Supabase (ملفات قديمة): ${b.supabase.files} ملف — ${(b.supabase.bytes/1048576).toFixed(1)} MB`,storagePanel);
-      el('p',`Vercel Blob (ملفات قديمة): ${b.vercelBlob.files} ملف — ${(b.vercelBlob.bytes/1048576).toFixed(1)} MB`,storagePanel);
-      if(!b.vercelBlob.tracked)el('small','تعذر احتساب ملفات Vercel Blob القديمة لأن توكن القراءة غير مهيأ.',storagePanel);
+      el('p',`Cloudflare R2: ${r2.files??r2.count??0} ملف — ${((r2.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
+      el('p',`Supabase (ملفات قديمة): ${supabase.files??supabase.count??0} ملف — ${((supabase.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
+      el('p',`Vercel Blob (ملفات قديمة): ${vercelBlob.files??vercelBlob.count??0} ملف — ${((vercelBlob.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
+      if(vercelBlob.tracked===false)el('small','تعذر احتساب ملفات Vercel Blob القديمة لأن توكن القراءة غير مهيأ.',storagePanel);
       el('small',s.note,storagePanel);
       el('p','تنظيف الملفات القديمة غير المرتبطة متوقف مؤقتاً لحماية بيانات المستخدمين.',storagePanel);
     };
