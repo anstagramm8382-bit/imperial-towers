@@ -760,12 +760,11 @@ body .hero{display:flex;overflow-x:auto;gap:12px;scroll-snap-type:x mandatory;pa
 body .hero .tile{flex:0 0 min(85%,340px);scroll-snap-align:start;background:linear-gradient(140deg,#1c2a4d,#141033);border:1px solid var(--line)}
 /* app page */
 body .app-detail-hero{background:none;border:0;box-shadow:none;padding-inline:0}
-body .app-detail-identity .ic{width:96px;height:96px;border-radius:24px}
-body .app-detail-metrics{display:flex;overflow-x:auto;gap:0;background:none;border-block:1px solid var(--line)}
-body .app-detail-metrics>div{flex:1 0 100px;text-align:center;background:none;border:0;border-inline-start:1px solid var(--line);border-radius:0}
+
+
 body .app-download-panel .get{width:100%;font-size:17px}
 body .app-detail-shots{display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory}
-body .app-detail-shots img{flex:0 0 auto;width:auto;height:380px;max-width:80vw;object-fit:contain;border-radius:18px;scroll-snap-align:start}
+
 /* developer */
 body .developer-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;background:var(--s);border:1px solid var(--line);border-radius:99px}
 body .developer-tab.active{background:#9b5cff;color:#fff}
@@ -784,8 +783,8 @@ body{--gold:#b78cff}
 body #brand{color:#fff}
 body #brand::before{content:"▶";display:inline-grid;place-items:center;width:34px;height:36px;margin-inline-end:8px;border-radius:8px 8px 13px 13px;background:linear-gradient(135deg,#a855f7,#6d28d9);font-size:14px;vertical-align:middle;box-shadow:0 0 18px #8b5cf680}
 body .store-home-intro{box-shadow:0 0 34px #7c3aed55;border-color:#9b5cff80}
-body .category-card{flex-basis:104px;text-align:center;flex-direction:column;align-items:center}
-body .category-card p,body .category-card-arrow{display:none}
+body .category-card{flex:initial;flex-direction:row;align-items:center;text-align:right}
+
 body .hero .tile,body .apps .tile{border:1px solid #8b5cf633;background:#141033}
 body .dl{display:inline-block;margin-top:6px;padding:5px 22px;border-radius:99px;background:linear-gradient(135deg,#a855f7,#6d28d9);color:#fff;font-weight:700}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px;text-align:center;font-size:13px;color:#a7a3c7}
@@ -820,37 +819,6 @@ body .store-home-copy em,body .store-kicker,body .profile-kicker,body .admin-eye
 body .profile-avatar{background:linear-gradient(135deg,#a855f7,#6d28d9);color:#fff}
 body .admin-nav button:not(.active){background:transparent!important}
 
-/* Release 23 — repair conflicting responsive layouts */
-body .category-card{
-  flex:initial;
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:flex-start;
-  gap:10px;
-  min-height:78px;
-  padding:11px 12px;
-  text-align:right!important;
-}
-body .category-card-icon{width:42px;height:42px;flex:0 0 42px}
-body .category-card-copy{display:grid;flex:1;min-width:0;text-align:right}
-body .category-card-copy small{display:block!important;line-height:1.5}
-body .category-card-arrow{display:inline-block!important;flex:none;margin-inline-start:auto;font-size:16px;opacity:.85}
-@media(max-width:900px){body .category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){
-  body .category-section{padding:12px}
-  body .category-card{min-height:68px;padding:8px;gap:7px}
-  body .category-card-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}
-  body .category-card-copy strong{font-size:11px;line-height:1.4}
-  body .category-card-copy small{font-size:9px}
-  body .category-card-arrow{font-size:13px}
-}
-@media(max-width:350px){body .category-card-arrow{display:none!important}}
-@media(max-width:650px){
-  body .app-detail-identity .ic{width:68px;height:68px;flex:0 0 68px;border-radius:18px}
-  body .app-detail-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;background:none;border:0}
-  body .app-detail-metrics>div{display:grid;min-width:0;flex:initial;padding:12px 8px;border:1px solid var(--line);border-radius:14px;background:var(--s);text-align:center}
-  body .app-detail-shots img{height:clamp(190px,58vw,280px);max-width:78vw}
-}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 23</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
