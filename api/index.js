@@ -165,8 +165,10 @@ async function deleteStoredApk(key,ownerId){
   if(error)throw error;
   return 'supabase';
  }
- // Vercel Blob legacy URLs need a provider token and are not silently treated as deleted.
- throw Object.assign(Error('يوجد ملف قديم على Vercel Blob؛ لم يتم حذف سجل التطبيق حتى لا نفقد رابط الملف دون تأكيد الحذف الفعلي'),{status:409});
+ if(/^https:\/\//i.test(key)){
+  if(!process.env.BLOB_READ_WRITE_TOKEN)throw Object.assign(Error('ملف APK قديم في Vercel Blob ولا يوجد توكن حذف مهيأ'),{status:503});
+  const {del}=await import('@vercel/blob');await del(key,{token:process.env.BLOB_READ_WRITE_TOKEN});return 'vercelBlob';
+ }
 }
 const ownedImageKey=(key,userId)=>{
  if(typeof key!=='string'||key.includes('..'))return false;
@@ -686,7 +688,7 @@ module.exports=async function(req,res){
    if(action==='delete'){
     const {data:versions,error:versionsError}=await client.from('nexora_app_versions').select('id,object_key').eq('app_id',id);
     if(versionsError)throw versionsError;
-    const removed={r2:0,supabase:0};
+    const removed={r2:0,supabase:0,vercelBlob:0};
     for(const version of versions||[]){
      try{const provider=await deleteStoredApk(version.object_key,app.owner_id);removed[provider]++;}
      catch(error){return send(res,error.status||502,{error:'تعذر إكمال الحذف؛ تم حذف '+(removed.r2+removed.supabase)+' ملف APK من أصل '+(versions||[]).length+'. '+error.message,removed,total:(versions||[]).length});}
