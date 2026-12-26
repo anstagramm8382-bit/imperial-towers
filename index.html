@@ -819,9 +819,41 @@ body #view button:not(.developer-tab):not([data-admin-tab]),body .store-hero-lin
 body .store-home-copy em,body .store-kicker,body .profile-kicker,body .admin-eyebrow{color:#b78cff!important}
 body .profile-avatar{background:linear-gradient(135deg,#a855f7,#6d28d9);color:#fff}
 body .admin-nav button:not(.active){background:transparent!important}
+
+/* Release 23 — repair conflicting responsive layouts */
+body .category-card{
+  flex:initial;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start;
+  gap:10px;
+  min-height:78px;
+  padding:11px 12px;
+  text-align:right!important;
+}
+body .category-card-icon{width:42px;height:42px;flex:0 0 42px}
+body .category-card-copy{display:grid;flex:1;min-width:0;text-align:right}
+body .category-card-copy small{display:block!important;line-height:1.5}
+body .category-card-arrow{display:inline-block!important;flex:none;margin-inline-start:auto;font-size:16px;opacity:.85}
+@media(max-width:900px){body .category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){
+  body .category-section{padding:12px}
+  body .category-card{min-height:68px;padding:8px;gap:7px}
+  body .category-card-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}
+  body .category-card-copy strong{font-size:11px;line-height:1.4}
+  body .category-card-copy small{font-size:9px}
+  body .category-card-arrow{font-size:13px}
+}
+@media(max-width:350px){body .category-card-arrow{display:none!important}}
+@media(max-width:650px){
+  body .app-detail-identity .ic{width:68px;height:68px;flex:0 0 68px;border-radius:18px}
+  body .app-detail-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;background:none;border:0}
+  body .app-detail-metrics>div{display:grid;min-width:0;flex:initial;padding:12px 8px;border:1px solid var(--line);border-radius:14px;background:var(--s);text-align:center}
+  body .app-detail-shots img{height:clamp(190px,58vw,280px);max-width:78vw}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 22</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 23</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
