@@ -481,6 +481,15 @@ module.exports=async function(req,res){
    }
    return send(res,200,{count:objects.length,bytes:objects.reduce((n,x)=>n+Number(x.metadata?.size||0),0),maxFileSize:52428800,bucket:STORAGE_BUCKET,orphans:'غير محسوب'});
   }
+  if(a==='review_delete'){
+   const appId=clean(b.app_id);
+   if(!/^[0-9a-f-]{36}$/i.test(appId))return send(res,400,{error:'معرّف التطبيق غير صالح'});
+   const {data:deleted,error}=await client.from('nexora_reviews').delete().eq('app_id',appId).eq('user_id',p.id).select('id');
+   if(error)throw error;
+   if(!deleted?.length)return send(res,404,{error:'ما عندك تقييم لهذا التطبيق حتى تحذفه'});
+   await audit(p,'delete_review',appId,{review_id:deleted[0].id});
+   return send(res,200,{ok:true,deleted:true});
+  }
   if(a==='rate'){const stars=Number(b.stars);if(!Number.isInteger(stars)||stars<1||stars>5)return send(res,400,{error:'التقييم من 1 إلى 5'});const {error}=await client.from('nexora_reviews').upsert({app_id:b.app_id,user_id:p.id,rating:stars,body:clean(b.comment).slice(0,1000)},{onConflict:'app_id,user_id'});if(error)throw error;return send(res,200,{ok:true});}
   if(a==='report'){const {error}=await client.from('nexora_reports').insert({app_id:b.app_id,reporter_id:p.id,reporter_email:clean(b.email).slice(0,200),reason:clean(b.reason).slice(0,1000),details:clean(b.details).slice(0,5000)});if(error)throw error;return send(res,200,{ok:true});}
   if(a==='delete_user')return send(res,501,{error:'حذف الحسابات متوقف مؤقتاً حتى تكتمل حماية ملكية ملفات التخزين.'});
