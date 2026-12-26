@@ -1409,7 +1409,7 @@ const pages = {
         const search=document.createElement('input');search.className='admin-search';search.placeholder='ابحث باسم التطبيق أو المطور';content.querySelector('.admin-panel-head').append(search);
         const items=await q(sb.from('nexora_apps').select('*').order('created_at',{ascending:false}).limit(200));
         const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase()))){
-          const deleted=a.status==='deleted',suspended=a.status==='suspended'||(!a.is_published&&!deleted);
+          const deleted=a.status==='deleted',suspended=a.status==='suspended';
           const card=(label,kind,fn,disabled=false)=>{const b=btn(label,fn);b.classList.add('app-action-card',kind);b.disabled=disabled;return b;};
           const actions=deleted?[
             card('⛔ محذوف من المتجر','app-action-deleted',async()=>{},true),
@@ -1421,7 +1421,7 @@ const pages = {
             card('🗑 حذف من المتجر','app-action-delete',async()=>{if(!confirm('حذف التطبيق من المتجر؟ سيتم إخفاؤه ولن يُحذف ملف APK من التخزين.'))return;await api('admin_app_action',{id:a.id,action:'delete'});await show(current);}),
             card('✉ مراسلة المطور','app-action-message',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
           ];
-          const status=deleted?'محذوف':a.is_published?'منشور':suspended?'معطّل مؤقتاً':'متوقف';
+          const status=deleted?'محذوف':a.is_published?'منشور':suspended?'معطّل مؤقتاً':a.status==='rejected'?'مرفوض':'متوقف';
           row(list,a.name,`المطور: ${a.developer_name||'—'} · التحميلات: ${a.download_count||0}`,actions,status);
         }empty(list);};
         search.oninput=draw;draw();return;
