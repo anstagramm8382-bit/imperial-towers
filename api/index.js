@@ -240,7 +240,7 @@ async function apkInfo(key){
   const sha=crypto.createHash('sha256');for await(const chunk of fsNative.createReadStream(tmp))sha.update(chunk);
   const parsed=await new AppInfoParser(tmp).parse();const x=parsed.apk||parsed;
   const appName=normalizeApkAppName(x.application?.label)||normalizeApkAppName(x.label)||normalizeApkAppName(parsed.application?.label);
-  return {size:stat.size,sha256:sha.digest('hex'),name:appName,package:x.package||x.packageName||'',version:x.versionName||x.version||'1.0',code:Number(x.versionCode||1),minSdk:Number(x.usesSdk?.minSdkVersion||x.minSdkVersion||0)};
+  return {size:stat.size,sha256:sha.digest('hex'),name:appName,package:x.package||x.packageName||'',version:x.versionName||x.version||'1.0',code:Number(x.versionCode||1),minSdk:Number(x.usesSdk?.minSdkVersion||x.minSdkVersion||0),icon:parsed.icon||x.icon||null};
  }finally{await fs.unlink(tmp).catch(()=>{});}
 }
 function applyCors(req,res){
@@ -582,7 +582,7 @@ module.exports=async function(req,res){
    const put=r2Url('PUT',key,{headers:{'content-length':String(size),'content-type':type,'if-none-match':'*'}});
    return send(res,200,{key,put});
   }
-  if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
+  if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:typeof x.icon==='string'&&x.icon.length<=2000000?x.icon:null});}
   if(a==='dev_stats'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
    const quota=await developerAppLimit(p);
