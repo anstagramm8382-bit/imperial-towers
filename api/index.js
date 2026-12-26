@@ -327,6 +327,20 @@ module.exports=async function(req,res){
    await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
    return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl});
   }
+  if(a==='changelog'){
+   const appId=clean(b.app_id);
+   if(!/^[0-9a-f-]{36}$/i.test(appId))return send(res,400,{error:'معرّف التطبيق غير صالح'});
+   const {data:app,error:appError}=await client.from('nexora_apps').select('id,owner_id,is_published').eq('id',appId).maybeSingle();
+   if(appError)throw appError;
+   if(!app||(!app.is_published&&app.owner_id!==p.id&&!can(p,'apps')))return send(res,404,{error:'التطبيق غير موجود'});
+   const {data:versions,error:versionsError}=await client.from('nexora_app_versions').select('version_name,version_code,created_at').eq('app_id',appId).eq('status','approved').order('created_at',{ascending:false}).limit(100);
+   if(versionsError)throw versionsError;
+   const {data:logs,error:logsError}=await client.from('nexora_audit_log').select('changes,at').eq('target',appId).eq('action','publish_app_update').order('at',{ascending:false}).limit(100);
+   if(logsError)throw logsError;
+   const notesByCode=new Map((logs||[]).map(log=>[Number(log.changes?.version_code),clean(log.changes?.release_notes)]));
+   const rows=(versions||[]).map(version=>({version:version.version_name,notes:notesByCode.get(Number(version.version_code))||'',created_at:version.created_at}));
+   return send(res,200,{rows});
+  }
   if(a==='download'){
    const id=b.v||url.searchParams.get('v');const {data:v,error}=await client.from('nexora_app_versions').select('id,app_id,object_key,status').eq('id',id).eq('status','approved').maybeSingle();if(error)throw error;if(!v)return send(res,404,{error:'الإصدار غير متاح'});
    const {data:app,error:ae}=await client.from('nexora_apps').select('id,is_published,download_count,downloads').eq('id',v.app_id).maybeSingle();if(ae)throw ae;if(!app?.is_published)return send(res,404,{error:'التطبيق غير منشور'});
