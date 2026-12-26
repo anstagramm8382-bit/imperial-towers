@@ -342,6 +342,19 @@ module.exports=async function(req,res){
    }
    return send(res,200,{ok:true,recorded:!recent?.length});
   }
+  if(a==='verify_decide'){
+   if(!['super_admin','admin','moderator'].includes(p.role))return send(res,403,{error:'غير مصرح بإدارة طلبات التوثيق'});
+   const userId=clean(b.id),status=clean(b.status);
+   if(!/^[0-9a-f-]{36}$/i.test(userId)||!['verified','rejected','revoked'].includes(status))return send(res,400,{error:'بيانات قرار التوثيق غير صالحة'});
+   const {data:target,error:targetError}=await client.from('nexora_profiles').select('id,role,status').eq('id',userId).maybeSingle();
+   if(targetError)throw targetError;
+   if(!target||target.role!=='developer')return send(res,404,{error:'حساب المطور غير موجود'});
+   const {data:latest,error:latestError}=await client.from('nexora_audit_log').select('action,changes').eq('target',userId).in('action',['verify_request','verify_decide']).order('at',{ascending:false}).limit(1);
+   if(latestError)throw latestError;
+   if(status!=='revoked'&&latest?.[0]?.action!=='verify_request'&&latest?.[0]?.changes?.status!=='pending')return send(res,409,{error:'لا يوجد طلب توثيق قيد المراجعة'});
+   await audit(p,'verify_decide',userId,{status});
+   return send(res,200,{ok:true,status});
+  }
   if(a==='verify_request'){
    if(p.role!=='developer')return send(res,403,{error:'طلب التوثيق متاح لحسابات المطورين فقط'});
    const note=clean(b.note);
