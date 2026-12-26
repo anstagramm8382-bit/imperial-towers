@@ -79,8 +79,23 @@ const send=(res,status,obj)=>{res.statusCode=status;res.setHeader('content-type'
 async function readBody(req){if(req.body&&typeof req.body==='object')return req.body;let s='';for await(const c of req){s+=c;if(s.length>1000000)throw Error('Request too large');}return s?JSON.parse(s):{};}
 const clean=v=>String(v??'').trim();
 const makeKey=(folder,ext,owner='')=>folder+'/'+(owner?owner+'/':'')+crypto.randomUUID()+'.'+ext;
+const r2Ready=()=>['R2_ACCOUNT_ID','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET'].every(n=>process.env[n]);
+function presign({method,host,path,accessKey,secret,region='auto',expires=3600,headers={},query={},now=new Date()}){
+ const enc=v=>encodeURIComponent(String(v)).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+ const date=now.toISOString().replace(/[-:]|\.\d{3}/g,''),scope=date.slice(0,8)+'/'+region+'/s3/aws4_request';
+ const all={host,...headers},names=Object.keys(all).sort();
+ const q={...query,'X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':accessKey+'/'+scope,'X-Amz-Date':date,'X-Amz-Expires':String(expires),'X-Amz-SignedHeaders':names.join(';')};
+ const qs=Object.keys(q).sort().map(k=>enc(k)+'='+enc(q[k])).join('&'),uri=path.split('/').map(enc).join('/');
+ const canonical=[method,uri,qs,names.map(n=>n+':'+all[n]+'\n').join(''),names.join(';'),'UNSIGNED-PAYLOAD'].join('\n');
+ const hmac=(k,v)=>crypto.createHmac('sha256',k).update(v).digest();
+ const signingKey=hmac(hmac(hmac(hmac('AWS4'+secret,date.slice(0,8)),region),'s3'),'aws4_request');
+ const signature=hmac(signingKey,['AWS4-HMAC-SHA256',date,scope,crypto.createHash('sha256').update(canonical).digest('hex')].join('\n')).toString('hex');
+ return 'https://'+host+uri+'?'+qs+'&X-Amz-Signature='+signature;
+}
+const r2Url=(method,key,extra={})=>presign({method,host:process.env.R2_ACCOUNT_ID+'.r2.cloudflarestorage.com',path:'/'+process.env.R2_BUCKET+'/'+key.slice(3),accessKey:process.env.R2_ACCESS_KEY_ID,secret:process.env.R2_SECRET_ACCESS_KEY,region:'auto',expires:3600,...extra});
 const ownedApkKey=(key,userId)=>{
  if(typeof key!=='string'||key.includes('..'))return false;
+ if(/^r2:apks\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(key))return key.startsWith('r2:apks/'+userId+'/');
  if(/^apps\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(key))return key.startsWith('apps/'+userId+'/');
  try{const u=new URL(key);return u.hostname.endsWith('.public.blob.vercel-storage.com')&&u.pathname.startsWith('/apks/'+userId+'/')&&/\.apk$/i.test(u.pathname);}
  catch{return false;}
@@ -96,6 +111,7 @@ async function signed(key,upload=false,download=false,expiresIn=180){
  if(error)throw error;
  return data.signedUrl;
 }
+const fileUrl=async(key,download=false)=>typeof key==='string'&&key.startsWith('r2:')?r2Url('GET',key,download?{query:{'response-content-disposition':'attachment; filename="app.apk"'}}:{}):/^https:\/\//i.test(key)?key:signed(key,false,download);
 async function actor(req){
  const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
  if(!token)return null;
@@ -153,7 +169,7 @@ function normalizeApkAppName(value){
  return name.slice(0,80);
 }
 async function apkInfo(key){
- const url=/^https:\/\//i.test(key)?key:await signed(key);
+ const url=await fileUrl(key);
  const response=await fetch(url);if(!response.ok)throw Error('تعذر قراءة ملف APK');
  const tmp=path.join(os.tmpdir(),crypto.randomUUID()+'.apk');
  try{
@@ -499,7 +515,7 @@ module.exports=async function(req,res){
    const ip=clean(req.headers['x-forwarded-for']).split(',')[0]||clean(req.socket?.remoteAddress);const hash=crypto.createHmac('sha256',process.env.IP_SALT).update(ip).digest('hex');
    await client.from('nexora_download_events').insert({app_id:app.id,version_id:v.id,ip_hash:hash});
    await client.from('nexora_apps').update({download_count:Number(app.download_count||0)+1,downloads:Number(app.downloads||0)+1}).eq('id',app.id);
-   return send(res,200,{url:/^https:\/\//i.test(v.object_key)?v.object_key:await signed(v.object_key,false,true)});
+   return send(res,200,{url:/^https:\/\//i.test(v.object_key)?v.object_key:await fileUrl(v.object_key,true)});
   }
   if(a==='profile_update'){
    const display=clean(b.display_name);
@@ -513,8 +529,20 @@ module.exports=async function(req,res){
   if(a==='upload_url'||a==='image_url'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
    if(a==='upload_url'){
-    const quota=await developerAppLimit(p);
-    if(quota.count>=quota.limit)return send(res,409,{error:`وصلت إلى الحد الأقصى وهو ${quota.limit} تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.`,limit:quota.limit,count:quota.count});
+    if(b.app_id){
+     await ownApp(clean(b.app_id));
+    }else{
+     const quota=await developerAppLimit(p);
+     if(quota.count>=quota.limit)return send(res,409,{error:'وصلت إلى الحد الأقصى وهو '+quota.limit+' تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.',limit:quota.limit,count:quota.count});
+    }
+    if(b.type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});
+    if(r2Ready()){
+     const size=Number(b.size);
+     if(!Number.isInteger(size)||size<100||size>500*1024*1024)return send(res,400,{error:'حجم APK غير صالح (الحد الأقصى 500 ميغابايت)'});
+     const key='r2:apks/'+p.id+'/'+crypto.randomUUID()+'.apk';
+     const put=r2Url('PUT',key,{headers:{'content-length':String(size),'content-type':'application/vnd.android.package-archive','if-none-match':'*'}});
+     return send(res,200,{key,put});
+    }
    }
    const image=a==='image_url',types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'},type=image?b.type:'application/vnd.android.package-archive';
    if(image&&!types[type])return send(res,400,{error:'نوع الصورة غير مدعوم'});
@@ -595,7 +623,7 @@ module.exports=async function(req,res){
   }
   if(a==='edit'){const app=await ownApp(b.id);const patch={};if(typeof b.name==='string')patch.name=clean(b.name).slice(0,80);if(typeof b.description==='string'){patch.description=clean(b.description).slice(0,3000);patch.summary=patch.description.slice(0,180);}patch.updated_at=new Date().toISOString();const {error}=await client.from('nexora_apps').update(patch).eq('id',app.id);if(error)throw error;await audit(p,'edit_app',app.id,patch);return send(res,200,{ok:true});}
   if(a==='delete_app'){const app=await ownApp(b.id);const {error}=await client.from('nexora_apps').update({is_published:false,status:'suspended',updated_at:new Date().toISOString()}).eq('id',app.id);if(error)throw error;await audit(p,'suspend_app',app.id);return send(res,200,{ok:true,soft_deleted:true});}
-  if(a==='review_file'){requirePermission(p,'apps');const {data:v,error}=await client.from('nexora_app_versions').select('object_key').eq('id',b.id).single();if(error)throw error;return send(res,200,{url:/^https:\/\//i.test(v.object_key)?v.object_key:await signed(v.object_key)});}
+  if(a==='review_file'){requirePermission(p,'apps');const {data:v,error}=await client.from('nexora_app_versions').select('object_key').eq('id',b.id).single();if(error)throw error;return send(res,200,{url:/^https:\/\//i.test(v.object_key)?v.object_key:await fileUrl(v.object_key)});}
   if(a==='review'){requirePermission(p,'apps');const status=b.approve?'approved':'rejected';const {data:v,error}=await client.from('nexora_app_versions').update({status,review_note:clean(b.note),reviewed_by:p.id,reviewed_at:new Date().toISOString()}).eq('id',b.id).select('app_id').single();if(error)throw error;const {error:ae}=await client.from('nexora_apps').update({is_published:!!b.approve,status:b.approve?'published':'rejected'}).eq('id',v.app_id);if(ae)throw ae;await audit(p,'review_version',b.id,{status});return send(res,200,{ok:true});}
   if(a==='flags'){requirePermission(p,'apps');const patch={};if(typeof b.is_published==='boolean'){patch.is_published=b.is_published;patch.status=b.is_published?'published':'suspended';}if(typeof b.is_featured==='boolean')patch.is_featured=b.is_featured;const {error}=await client.from('nexora_apps').update(patch).eq('id',b.id);if(error)throw error;return send(res,200,{ok:true});}
   if(a==='user_status'){requirePermission(p,'users');if(b.id===p.id)return send(res,400,{error:'لا يمكن إيقاف حسابك'});const {error}=await client.from('nexora_profiles').update({status:b.status==='banned'?'banned':'active'}).eq('id',b.id);if(error)throw error;return send(res,200,{ok:true});}
