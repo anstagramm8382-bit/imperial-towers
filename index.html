@@ -828,32 +828,23 @@ async function api(a, body) {
   const r = await fetch(API_BASE + '/api?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (s?.access_token || '') }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => null); if (!r.ok || !j) { const message = j?.error || (r.status === 504 ? 'استغرق الخادم وقتاً طويلاً، حاول مجدداً' : `تعذر إكمال الطلب (رمز ${r.status})`); throw new Error(message === 'عملية غير معروفة' ? `${message} (${a})` : message); } return j;
 }
+async function putR2Object(put,file,contentType,onProgress=()=>{}){
+  if(!put)throw new Error('لم يرجع الخادم رابط رفع R2');
+  await new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();xhr.open('PUT',put,true);
+    xhr.setRequestHeader('If-None-Match','*');xhr.setRequestHeader('Content-Type',contentType);
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.max(0,Math.min(100,Math.round(e.loaded/e.total*100))));};
+    xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(new Error('فشل الرفع إلى Cloudflare R2 ('+xhr.status+')'));
+    xhr.onerror=()=>reject(new Error('تعذر الاتصال بتخزين Cloudflare R2'));
+    xhr.onabort=()=>reject(new Error('تم إلغاء الرفع'));xhr.send(file);
+  });
+  onProgress(100);
+}
 async function uploadApkFile(file,onProgress=()=>{},appId='') {
   const {key,put}=await api('upload_url',{size:file.size,type:'application/vnd.android.package-archive',...(appId?{app_id:appId}:{})});
-  if(put){
-    await new Promise((resolve,reject)=>{
-      const xhr=new XMLHttpRequest();
-      xhr.open('PUT',put,true);
-      xhr.setRequestHeader('If-None-Match','*');
-      xhr.setRequestHeader('Content-Type','application/vnd.android.package-archive');
-      xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.max(0,Math.min(100,Math.round(e.loaded/e.total*100))));};
-      xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(new Error('فشل رفع APK إلى R2 ('+xhr.status+')'));
-      xhr.onerror=()=>reject(new Error('تعذر الاتصال بتخزين R2'));
-      xhr.onabort=()=>reject(new Error('تم إلغاء رفع APK'));
-      xhr.send(file);
-    });
-    onProgress(100);
-    return key;
-  }
-  const session=(await sb.auth.getSession()).data.session;
-  const {upload}=await import('https://esm.sh/@vercel/blob@3/client');
-  const blob=await upload(key,file,{
-    access:'public',contentType:'application/vnd.android.package-archive',multipart:true,
-    handleUploadUrl:API_BASE+'/api?a=blob_upload',
-    headers:{authorization:'Bearer '+(session?.access_token||'')},
-    onUploadProgress:e=>onProgress(Math.max(0,Math.min(100,Math.round(e.percentage||0))))
-  });
-  return blob.url;
+  if(!put)throw new Error('لم يرجع الخادم رابط رفع R2');
+  await putR2Object(put,file,'application/vnd.android.package-archive',onProgress);
+  return key;
 }
 function toast(message, bad) {
   let box = $('#toasts');
@@ -959,9 +950,8 @@ const pages = {
       if(file.size>3*1024*1024)throw new Error('حجم الصورة يجب ألا يتجاوز 3 ميغابايت.');
       avatarPick.disabled=true;avatarPick.textContent='جار رفع الصورة…';avatarFeedback.textContent='جار رفع الصورة وحفظها…';
       try{
-        const {key,token}=await api('profile_avatar_upload_url',{type:file.type,size:file.size});
-        const {data,error}=await sb.storage.from('iraq-store-files').uploadToSignedUrl(key,token,file,{contentType:file.type,cacheControl:'3600',upsert:false});
-        if(error)throw new Error('فشل رفع الصورة: '+(error.message||'خطأ في التخزين'));
+        const {key,put}=await api('profile_avatar_upload_url',{type:file.type,size:file.size});
+        await putR2Object(put,file,file.type);
         const saved=await api('profile_avatar_set',{key});
         me.avatar_key=saved.avatar_key;me.avatar_url=saved.avatar_url;
         const preview=$('#profile-avatar-preview');preview.innerHTML='';
@@ -1540,10 +1530,8 @@ function uploadImage(file, maxDimension = 1440) {
 }
 async function sendImage(file, maxDimension) {
   const optimized = await optimizeStoreImage(file, maxDimension);
-  const { key, token } = await api('image_url', { type: optimized.type, size: optimized.size });
-  const { data, error } = await sb.storage.from('iraq-store-files').uploadToSignedUrl(key, token, optimized, { contentType: optimized.type, cacheControl: '31536000', upsert: false });
-  if (error) throw new Error(`فشل رفع الصورة: ${error.message || 'خطأ من التخزين'}`);
-  if (!data) throw new Error('فشل رفع الصورة: لم يرجع التخزين تأكيداً');
+  const { key, put } = await api('image_url', { type: optimized.type, size: optimized.size });
+  await putR2Object(put, optimized, optimized.type);
   return key;
 }
 function picker(label, multiple, done) {
@@ -1605,18 +1593,21 @@ extend('admin', async () => {
     const storagePanel=el('section','');
     storagePanel.className='card';
     const refreshStorage=async()=>{
-      const s=await api('storage'), shared=s.shared;
+      const s=await api('storage'), shared=s.shared, b=s.breakdown;
       storagePanel.textContent='';
-      el('h4','الحصة المشتركة — Cloudflare R2 (10GB)',storagePanel);
+      el('h4','الحصة المشتركة لكل المستخدمين — 10GB',storagePanel);
       el('p',`المستخدم: ${(shared.usedBytes/1073741824).toFixed(2)} GB من 10 GB`,storagePanel);
       const meter=el('meter','',storagePanel);meter.min=0;meter.max=100;meter.value=shared.percent;meter.style.width='100%';
-      el('p',`المتبقي: ${(shared.remainingBytes/1073741824).toFixed(2)} GB — الملفات: ${shared.files}`,storagePanel);
-      el('p',shared.full?'المساحة المشتركة ممتلئة؛ تم إيقاف رفع APK جديد.':'المساحة المشتركة متاحة.',storagePanel);
+      el('p',`المتبقي: ${(shared.remainingBytes/1073741824).toFixed(2)} GB — عدد الملفات: ${shared.files}`,storagePanel);
+      el('p',shared.full?'المساحة المشتركة ممتلئة؛ تم إيقاف الرفع الجديد.':'المساحة المشتركة متاحة.',storagePanel);
       el('hr','',storagePanel);
-      el('h4','Supabase Storage (منفصل عن حصة R2)',storagePanel);
-      el('p',`${s.supabase.files} ملف — ${(s.supabase.bytes/1048576).toFixed(1)} MB`,storagePanel);
-      el('small','ملاحظة: حصة 10GB تطبق على ملفات R2/APK فقط. ملفات الصور وملفات ZIP الموجودة في مخازن أخرى لا تدخل ضمن هذا العداد.',storagePanel);
-      el('p','تنظيف الملفات غير المرتبطة متوقف مؤقتاً لحماية ملفات التخزين.',storagePanel);
+      el('h4','تفصيل المخازن',storagePanel);
+      el('p',`Cloudflare R2: ${b.r2.files} ملف — ${(b.r2.bytes/1048576).toFixed(1)} MB`,storagePanel);
+      el('p',`Supabase (ملفات قديمة): ${b.supabase.files} ملف — ${(b.supabase.bytes/1048576).toFixed(1)} MB`,storagePanel);
+      el('p',`Vercel Blob (ملفات قديمة): ${b.vercelBlob.files} ملف — ${(b.vercelBlob.bytes/1048576).toFixed(1)} MB`,storagePanel);
+      if(!b.vercelBlob.tracked)el('small','تعذر احتساب ملفات Vercel Blob القديمة لأن توكن القراءة غير مهيأ.',storagePanel);
+      el('small',s.note,storagePanel);
+      el('p','تنظيف الملفات القديمة غير المرتبطة متوقف مؤقتاً لحماية بيانات المستخدمين.',storagePanel);
     };
     view.append(storagePanel,btn('تحديث إحصائيات التخزين',refreshStorage));
     await refreshStorage();
@@ -1931,7 +1922,7 @@ view.addEventListener('change', e => {
   if (id !== 'i' && id !== 'sh') return;
   [...files].slice(0, id === 'i' ? 1 : 6).forEach(f => uploadImage(f, id === 'i' ? 512 : 1440).catch(err => toast(err.message, true)));
 });
-extend('dev', async () => { if ($('#upload-section')) import('https://esm.sh/@vercel/blob@3/client').catch(() => {}); });
+
 
 extend('dev', async () => {
   const section = $('#upload-section');
@@ -1954,11 +1945,11 @@ extend('dev', async () => {
       return;
     }
     if (!entries.some(x => /(^|\/)(index\.html|gradlew)$/i.test(x.name))) throw new Error('ما لقينا APK أو index.html أو مشروع أندرويد داخل الملف، فما يمكن تحويله إلى تطبيق');
-    const session = (await sb.auth.getSession()).data.session;
-    const { upload } = await import('https://esm.sh/@vercel/blob@3/client');
-    const blob = await upload(`web/${me.id}/${crypto.randomUUID()}.zip`, file, { access: 'public', contentType: 'application/zip', multipart: true, handleUploadUrl: API_BASE + '/api?a=blob_upload', headers: { authorization: 'Bearer ' + session.access_token }, onUploadProgress: e => { status.textContent = 'جارٍ الرفع ' + Math.round(e.percentage || 0) + '%'; } });
+    const {key,put} = await api('zip_upload_url',{size:file.size,type:'application/zip'});
+    status.textContent = 'جارٍ رفع الملف إلى التخزين المشترك…';
+    await putR2Object(put,file,'application/zip',percent=>{status.textContent='جارٍ الرفع '+percent+'%';});
     status.textContent = 'جارٍ تشغيل البناء…';
-    const r = await api('web_build', { url: blob.url, name: box.querySelector('#wn').value, package: box.querySelector('#wp').value });
+    const r = await api('web_build', { key, name: box.querySelector('#wn').value, package: box.querySelector('#wp').value });
     status.innerHTML = `بدأ البناء. بعد ما يكتمل، نزّل ملف apk من GitHub، فك ضغطه وارفعه بخانة APK. <a href="${esc(r.url)}" target="_blank" rel="noopener">متابعة البناء</a>`;
   }));
 });
