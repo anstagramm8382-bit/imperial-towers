@@ -342,6 +342,28 @@ module.exports=async function(req,res){
    }
    return send(res,200,{ok:true,recorded:!recent?.length});
   }
+  if(a==='report_decide'){
+   requirePermission(p,'reports');
+   const appId=clean(b.app_id),userId=clean(b.user_id);
+   if(!/^[0-9a-f-]{36}$/i.test(appId)||!/^[0-9a-f-]{36}$/i.test(userId))return send(res,400,{error:'بيانات البلاغ غير صالحة'});
+   const {data:reviews,error:reviewsError}=await client.from('nexora_reviews').select('id,app_id,user_id').eq('app_id',appId).eq('user_id',userId).limit(1);
+   if(reviewsError)throw reviewsError;
+   const review=reviews?.[0];
+   if(!review)return send(res,404,{error:'التقييم لم يعد موجوداً'});
+   const details='review_id:'+review.id;
+   const {data:reports,error:reportsError}=await client.from('nexora_reports').select('id').eq('app_id',appId).eq('details',details).eq('status','open');
+   if(reportsError)throw reportsError;
+   if(!reports?.length)return send(res,404,{error:'البلاغ غير موجود أو تمت معالجته'});
+   if(b.remove){
+    const {error:deleteError}=await client.from('nexora_reviews').delete().eq('id',review.id);
+    if(deleteError)throw deleteError;
+   }
+   const decision=b.remove?'removed':'dismissed',status=b.remove?'resolved':'dismissed';
+   const {error:updateError}=await client.from('nexora_reports').update({decision,status,decided_by:p.id}).in('id',reports.map(report=>report.id));
+   if(updateError)throw updateError;
+   await audit(p,'decide_review_report',review.id,{decision,report_ids:reports.map(report=>report.id)});
+   return send(res,200,{ok:true,decision});
+  }
   if(a==='moderation'){
    if(!['super_admin','admin','moderator'].includes(p.role))return send(res,403,{error:'غير مصرح بفتح لوحة الإشراف'});
    const {data:events,error:eventsError}=await client.from('nexora_audit_log').select('target,action,changes,at').in('action',['verify_request','verify_decide']).order('at',{ascending:false}).limit(2000);
