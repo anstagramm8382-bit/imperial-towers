@@ -814,14 +814,16 @@ body .admin-nav button:not(.active){background:transparent!important}
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
 const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
-let sb, me, cats, settings = {};
+let sb, me, cats, settings = {}, deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstallPrompt = event; });
+window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; });
 const $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
 async function api(a, body) {
   const s = (await sb.auth.getSession()).data.session;
   const r = await fetch(API_BASE + '/api?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (s?.access_token || '') }, body: JSON.stringify(body || {}) });
-  const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error(j?.error || (r.status === 504 ? 'استغرق الخادم وقتاً طويلاً، حاول مجدداً' : `تعذر إكمال الطلب (رمز ${r.status})`)); return j;
+  const j = await r.json().catch(() => null); if (!r.ok || !j) { const message = j?.error || (r.status === 504 ? 'استغرق الخادم وقتاً طويلاً، حاول مجدداً' : `تعذر إكمال الطلب (رمز ${r.status})`); throw new Error(message === 'عملية غير معروفة' ? `${message} (${a})` : message); } return j;
 }
 function toast(message, bad) {
   let box = $('#toasts');
@@ -906,6 +908,11 @@ const pages = {
       <section class="profile-switch-card">
         <div><span class="profile-kicker">WORKSPACE SWITCHER</span><h2>مساحة العمل</h2><p>حسابك الشخصي منفصل عن أدوات إدارة المتجر.</p></div>
         ${isAdmin ? '<button type="button" id="open-admin-workspace" class="profile-admin-switch"><span>▦</span><span><b>الانتقال إلى حساب الإدارة</b><small>لوحة التحكم وإدارة المتجر</small></span><i>←</i></button>' : '<div class="profile-user-note">أنت تستخدم المساحة الشخصية</div>'}
+      </section>
+      <section class="profile-card" id="install-store-card">
+        <div class="profile-card-head"><div><span class="profile-kicker">APP INSTALLATION</span><h2>تثبيت العراق ستور</h2><p>أضف المتجر إلى الشاشة الرئيسية أو سطح المكتب للوصول إليه بسرعة.</p></div><span class="profile-symbol">⇩</span></div>
+        <button type="button" id="install-store-button" class="profile-save">تثبيت المتجر على الجهاز</button>
+        <small id="install-store-help" style="display:block;color:var(--m);margin-top:8px">إذا لم يظهر خيار التثبيت تلقائياً، اضغط الزر لعرض خطوات التثبيت المناسبة لجهازك.</small>
       </section>`;
     const avatarInput=$('#profile-avatar-file'),avatarPick=$('#profile-avatar-pick'),avatarFeedback=$('#profile-avatar-feedback');
     avatarPick.onclick=()=>avatarInput.click();
@@ -932,6 +939,28 @@ const pages = {
       const submit=$('#profile-form button[type=submit]'); submit.disabled=true; submit.textContent='جار الحفظ…';
       try { const result=await api('profile_update',{display_name:name}); me.display_name=result.profile.display_name; render(); }
       catch(error) { $('#profile-feedback').textContent=error.message||'تعذر حفظ البيانات'; submit.disabled=false; submit.textContent='حفظ التغييرات'; }
+    };
+    const installButton=$('#install-store-button'),installHelp=$('#install-store-help');
+    const standalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if(standalone){installButton.textContent='المتجر مثبت على جهازك';installButton.disabled=true;installHelp.textContent='تقدر تفتح العراق ستور مباشرة من الشاشة الرئيسية أو قائمة التطبيقات.';}
+    installButton.onclick=async()=>{
+      if(standalone)return;
+      if(deferredInstallPrompt){
+        const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
+        await promptEvent.prompt();
+        const choice=await promptEvent.userChoice;
+        if(choice?.outcome==='accepted'){installButton.textContent='تم طلب التثبيت';installHelp.textContent='اكتمل طلب إضافة المتجر إلى جهازك.';}
+        else{installHelp.textContent='تم إلغاء التثبيت. تقدر تعيد المحاولة من هذا الزر.';}
+        return;
+      }
+      const ua=navigator.userAgent||'';
+      if(/iPhone|iPad|iPod/i.test(ua)){
+        installHelp.textContent='على iPhone أو iPad: اضغط زر المشاركة في Safari، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».';
+      }else if(/Android/i.test(ua)){
+        installHelp.textContent='على Android: افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الرابط بمتصفح Chrome.';
+      }else{
+        installHelp.textContent='على الكمبيوتر: افتح قائمة Chrome أو Edge وابحث عن «تثبيت العراق ستور» أو اضغط أيقونة التثبيت بجانب شريط العنوان.';
+      }
     };
     if(isAdmin) $('#open-admin-workspace').onclick=()=>{location.hash='admin';};
     view.append(btn('تسجيل الخروج', async () => { await sb.auth.signOut(); me = null; document.body.classList.add('out'); render(); }));
