@@ -342,6 +342,18 @@ module.exports=async function(req,res){
    }
    return send(res,200,{ok:true,recorded:!recent?.length});
   }
+  if(a==='verify_request'){
+   if(p.role!=='developer')return send(res,403,{error:'طلب التوثيق متاح لحسابات المطورين فقط'});
+   const note=clean(b.note);
+   if(note.length<5||note.length>1500)return send(res,400,{error:'اكتب معلومات التوثيق بين 5 و1500 حرف'});
+   const {data:history,error:historyError}=await client.from('nexora_audit_log').select('action,changes,at').eq('target',p.id).in('action',['verify_request','verify_decide']).order('at',{ascending:false}).limit(1);
+   if(historyError)throw historyError;
+   const latest=history?.[0];
+   if(latest?.action==='verify_decide'&&latest.changes?.status==='verified')return send(res,409,{error:'حسابك موثق بالفعل'});
+   if(latest?.action==='verify_request'&&latest.changes?.status==='pending')return send(res,409,{error:'لديك طلب توثيق قيد المراجعة'});
+   await audit(p,'verify_request',p.id,{note,status:'pending'});
+   return send(res,200,{ok:true,status:'pending'});
+  }
   if(a==='developer'){
    const developerId=clean(b.id);
    if(!/^[0-9a-f-]{36}$/i.test(developerId))return send(res,400,{error:'معرّف المطور غير صالح'});
