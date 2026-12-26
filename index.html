@@ -1602,11 +1602,24 @@ extend('admin', async () => {
   }
   if (has('storage')) {
     el('h3', 'التخزين');
-    view.append(btn('فحص التخزين', async () => {
-      const s = await api('storage');
-      el('p', `${s.count} ملف — ${(s.bytes / 1048576).toFixed(1)} MB — غير مرتبطة: ${s.orphans}`);
-      el("p", "تنظيف الملفات غير المرتبطة متوقف مؤقتاً لحماية ملفات التخزين.");
-    }));
+    const storagePanel=el('section','');
+    storagePanel.className='card';
+    const refreshStorage=async()=>{
+      const s=await api('storage'), shared=s.shared;
+      storagePanel.textContent='';
+      el('h4','الحصة المشتركة — Cloudflare R2 (10GB)',storagePanel);
+      el('p',`المستخدم: ${(shared.usedBytes/1073741824).toFixed(2)} GB من 10 GB`,storagePanel);
+      const meter=el('meter','',storagePanel);meter.min=0;meter.max=100;meter.value=shared.percent;meter.style.width='100%';
+      el('p',`المتبقي: ${(shared.remainingBytes/1073741824).toFixed(2)} GB — الملفات: ${shared.files}`,storagePanel);
+      el('p',shared.full?'المساحة المشتركة ممتلئة؛ تم إيقاف رفع APK جديد.':'المساحة المشتركة متاحة.',storagePanel);
+      el('hr','',storagePanel);
+      el('h4','Supabase Storage (منفصل عن حصة R2)',storagePanel);
+      el('p',`${s.supabase.files} ملف — ${(s.supabase.bytes/1048576).toFixed(1)} MB`,storagePanel);
+      el('small','ملاحظة: حصة 10GB تطبق على ملفات R2/APK فقط. ملفات الصور وملفات ZIP الموجودة في مخازن أخرى لا تدخل ضمن هذا العداد.',storagePanel);
+      el('p','تنظيف الملفات غير المرتبطة متوقف مؤقتاً لحماية ملفات التخزين.',storagePanel);
+    };
+    view.append(storagePanel,btn('تحديث إحصائيات التخزين',refreshStorage));
+    await refreshStorage();
   }
   if (has('settings')) picker('تغيير الشعار', false, async ([key]) => { await api('logo', { key }); location.reload(); });
   if (me.role === 'super_admin') {
