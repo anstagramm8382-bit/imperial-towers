@@ -512,6 +512,22 @@ module.exports=async function(req,res){
    }
    return send(res,200,{count:objects.length,bytes:objects.reduce((n,x)=>n+Number(x.metadata?.size||0),0),maxFileSize:52428800,bucket:STORAGE_BUCKET,orphans:'غير محسوب'});
   }
+  if(a==='review_report'){
+   const reviewId=clean(b.id),reason=clean(b.reason);
+   if(!/^[0-9a-f-]{36}$/i.test(reviewId))return send(res,400,{error:'معرّف التقييم غير صالح'});
+   if(reason.length<3||reason.length>1000)return send(res,400,{error:'اكتب سبب البلاغ بين 3 و1000 حرف'});
+   const {data:review,error:reviewError}=await client.from('nexora_reviews').select('id,app_id,user_id').eq('id',reviewId).maybeSingle();
+   if(reviewError)throw reviewError;
+   if(!review)return send(res,404,{error:'التقييم غير موجود'});
+   if(review.user_id===p.id)return send(res,400,{error:'لا يمكنك الإبلاغ عن تقييمك الشخصي'});
+   const {data:existing,error:existingError}=await client.from('nexora_reports').select('id').eq('reporter_id',p.id).eq('details','review_id:'+reviewId).eq('status','open').limit(1);
+   if(existingError)throw existingError;
+   if(existing?.length)return send(res,409,{error:'سبق أن أرسلت بلاغاً مفتوحاً عن هذا التقييم'});
+   const {data:report,error:insertError}=await client.from('nexora_reports').insert({app_id:review.app_id,reporter_id:p.id,reason:'بلاغ عن تقييم: '+reason,details:'review_id:'+reviewId,reporter_email:p.email||''}).select('id').single();
+   if(insertError)throw insertError;
+   await audit(p,'report_review',report.id,{review_id:reviewId,app_id:review.app_id});
+   return send(res,200,{ok:true,report_id:report.id});
+  }
   if(a==='review_delete'){
    const appId=clean(b.app_id);
    if(!/^[0-9a-f-]{36}$/i.test(appId))return send(res,400,{error:'معرّف التطبيق غير صالح'});
