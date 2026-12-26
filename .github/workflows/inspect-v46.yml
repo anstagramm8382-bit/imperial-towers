@@ -1,0 +1,31 @@
+name: Inspect Iraq Store v46 archive
+on:
+  push:
+    branches: [Flow]
+    paths:
+      - 'iraq-store-v46.zip'
+      - '.github/workflows/inspect-v46.yml'
+  workflow_dispatch:
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: Flow
+      - name: Extract and inspect archive
+        run: |
+          set -euo pipefail
+          test -s iraq-store-v46.zip
+          mkdir -p extracted
+          unzip -q iraq-store-v46.zip -d extracted
+          echo "Archive entries:"
+          find extracted -maxdepth 3 -type f -printf '%P (%s bytes)\n' | sort
+          echo "Top-level files:"
+          find extracted -maxdepth 2 -type f | sort | head -100
+          test "$(find extracted -type f | wc -l)" -gt 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iraq-store-v46-extracted
+          path: extracted/
+          if-no-files-found: error
