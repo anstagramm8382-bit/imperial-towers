@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'iraq-store-shell-v28';
+const CACHE_NAME = 'iraq-store-shell-v29';
 const SHELL = ['./', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.allSettled(SHELL.map(url => cache.add(url)))).then(() => self.skipWaiting()));
