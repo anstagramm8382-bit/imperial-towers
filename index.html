@@ -819,9 +819,84 @@ body .store-home-copy em,body .store-kicker,body .profile-kicker,body .admin-eye
 body .profile-avatar{background:linear-gradient(135deg,#a855f7,#6d28d9);color:#fff}
 body .admin-nav button:not(.active){background:transparent!important}
 
+
+/* Admin workspace — final responsive layout correction */
+.admin-shell{width:100%;max-width:1500px;grid-template-columns:250px minmax(0,1fr);gap:18px}
+.admin-main,.admin-panel,.admin-list,.admin-row,.admin-row-main{min-width:0}
+.admin-side{min-width:0}
+.admin-nav button{min-width:0;line-height:1.45}
+.admin-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-row{min-width:0}
+.admin-actions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.admin-panel-head{min-width:0}
+.admin-search{max-width:100%}
+.admin-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-storage-view,.admin-extras{min-width:0;max-width:100%}
+@media(max-width:900px){
+ .admin-shell{grid-template-columns:minmax(0,1fr);gap:13px}
+ .admin-side{position:relative;top:auto;padding:13px}
+ .admin-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;overflow:visible;padding:0}
+ .admin-nav button{width:100%;min-width:0;min-height:48px;justify-content:center;text-align:center;white-space:normal;padding:9px 7px;overflow-wrap:anywhere}
+ .admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-main{width:100%;min-width:0}
+}
+@media(max-width:600px){
+ #view .admin-shell{width:100%;gap:11px}
+ #view .admin-side{padding:11px;border-radius:18px}
+ #view .admin-brand{gap:10px;padding:5px 3px 12px;margin-bottom:11px}
+ #view .admin-mark{width:38px;height:38px;border-radius:12px;font-size:16px}
+ #view .admin-brand strong{font-size:14px}
+ #view .admin-brand small{font-size:9px}
+ #view .admin-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #view .admin-nav button{min-height:46px;padding:9px 6px;font-size:12px;border-radius:11px;gap:7px}
+ #view .admin-nav button span{flex:none}
+ #view .admin-heading{display:block;padding:15px;margin:0 0 12px;border-radius:18px}
+ #view .admin-heading h1{font-size:23px;line-height:1.35}
+ #view .admin-heading p{font-size:12px;line-height:1.65;margin-top:6px}
+ #view .admin-user{display:none}
+ #view .admin-welcome{padding:15px;margin-bottom:12px;gap:10px;border-radius:17px}
+ #view .admin-welcome h2{font-size:19px;line-height:1.45}
+ #view .admin-welcome p{font-size:12px;line-height:1.6}
+ #view .admin-welcome-mark{width:52px;height:52px;border-radius:15px;font-size:20px}
+ #view .admin-welcome-mark span{font-size:6px}
+ #view .admin-stats-rich{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:11px}
+ #view .admin-stat-rich{min-width:0;min-height:116px;padding:11px;border-radius:15px}
+ #view .admin-stat-top{gap:7px;align-items:flex-start}
+ #view .admin-stat-icon{width:29px;height:29px;flex:none;border-radius:9px;font-size:15px}
+ #view .admin-stat-rich small{font-size:10px;line-height:1.5}
+ #view .admin-stat-rich strong{font-size:23px;line-height:1.3;margin:8px 0 2px;overflow-wrap:anywhere}
+ #view .admin-stat-rich>span{font-size:10px;line-height:1.5}
+ #view .admin-insight-strip{grid-template-columns:1fr;gap:7px;margin-bottom:12px}
+ #view .admin-insight-strip>div{padding:11px 13px;border-radius:13px}
+ #view .admin-insight-strip strong{font-size:21px}
+ #view .admin-panel{padding:12px;border-radius:17px}
+ #view .admin-panel-head{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:12px}
+ #view .admin-panel-head h2{font-size:16px;line-height:1.5}
+ #view .admin-panel-head small{font-size:11px;line-height:1.6}
+ #view .admin-search{display:block;width:100%;min-width:0;max-width:none}
+ #view .admin-list{grid-template-columns:minmax(0,1fr);gap:9px}
+ #view .admin-row{height:auto;min-height:0;padding:12px;gap:10px;border-radius:14px}
+ #view .admin-row-main{width:100%;overflow-wrap:anywhere}
+ #view .admin-row-main strong{font-size:14px;line-height:1.55}
+ #view .admin-row-main small{font-size:11px;line-height:1.65;overflow-wrap:anywhere;word-break:break-word}
+ #view .admin-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
+ #view .admin-actions button{width:100%;min-width:0;min-height:42px;padding:8px 6px;font-size:11px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+ #view .admin-chip{font-size:10px}
+ #view .admin-empty{padding:20px 12px;font-size:12px}
+ #view .admin-table-wrap{width:100%;max-width:100%;overflow-x:auto}
+ #view .admin-table{min-width:560px}
+ #view .admin-extras,#view .admin-storage-view{width:100%;min-width:0}
+}
+@media(max-width:360px){
+ #view .admin-nav button{font-size:11px;padding-inline:4px}
+ #view .admin-stat-rich{min-height:108px;padding:9px}
+ #view .admin-stat-rich strong{font-size:21px}
+ #view .admin-actions{grid-template-columns:1fr}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 23</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 24</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
