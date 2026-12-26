@@ -1415,7 +1415,7 @@ const pages = {
           const actions=deleted?[
             card('⛔ محذوف من المتجر','app-action-deleted',async()=>{},true),
             card('🧹 حذف الملفات المتبقية','app-action-delete',async()=>{if(!confirm('حذف ملفات APK المتبقية لهذا التطبيق نهائياً من جميع المخازن؟'))return;const result=await api('admin_app_action',{id:a.id,action:'delete'});initialHomeAppsCache=null;alert('اكتملت معالجة ملفات الإصدارات: '+(result.total||0));await show(current);}),
-            card('✉ مراسلة المطور',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
+            card('✉ مراسلة المطور','app-action-message',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
           ]:[
             card(a.is_published?'إيقاف النشر':'نشر', 'app-action-publish',async()=>{await api('flags',{id:a.id,is_published:!a.is_published});await show(current);}),
             card(a.is_featured?'إلغاء التمييز':'تمييز','app-action-featured',async()=>{await api('flags',{id:a.id,is_featured:!a.is_featured});await show(current);}),
