@@ -919,7 +919,7 @@ body .admin-nav button:not(.active){background:transparent!important}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 28</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 29</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
@@ -1414,7 +1414,8 @@ const pages = {
           const card=(label,kind,fn,disabled=false)=>{const b=btn(label,fn);b.classList.add('app-action-card',kind);b.disabled=disabled;return b;};
           const actions=deleted?[
             card('⛔ محذوف من المتجر','app-action-deleted',async()=>{},true),
-            card('✉ مراسلة المطور','app-action-message',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
+            card('🧹 حذف الملفات المتبقية','app-action-delete',async()=>{if(!confirm('حذف ملفات APK المتبقية لهذا التطبيق نهائياً من جميع المخازن؟'))return;const result=await api('admin_app_action',{id:a.id,action:'delete'});initialHomeAppsCache=null;alert('اكتملت معالجة ملفات الإصدارات: '+(result.total||0));await show(current);}),
+            card('✉ مراسلة المطور',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
           ]:[
             card(a.is_published?'إيقاف النشر':'نشر', 'app-action-publish',async()=>{await api('flags',{id:a.id,is_published:!a.is_published});await show(current);}),
             card(a.is_featured?'إلغاء التمييز':'تمييز','app-action-featured',async()=>{await api('flags',{id:a.id,is_featured:!a.is_featured});await show(current);}),
