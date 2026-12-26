@@ -342,6 +342,42 @@ module.exports=async function(req,res){
    }
    return send(res,200,{ok:true,recorded:!recent?.length});
   }
+  if(a==='moderation'){
+   if(!['super_admin','admin','moderator'].includes(p.role))return send(res,403,{error:'غير مصرح بفتح لوحة الإشراف'});
+   const {data:events,error:eventsError}=await client.from('nexora_audit_log').select('target,action,changes,at').in('action',['verify_request','verify_decide']).order('at',{ascending:false}).limit(2000);
+   if(eventsError)throw eventsError;
+   const states=new Map(),requests=new Map();
+   for(const event of events||[]){
+    if(!states.has(event.target))states.set(event.target,event);
+    if(event.action==='verify_request'&&!requests.has(event.target))requests.set(event.target,event);
+   }
+   const userIds=[...states.keys()].filter(id=>/^[0-9a-f-]{36}$/i.test(id));
+   let profiles=[];
+   if(userIds.length){
+    const {data,error}=await client.from('nexora_profiles').select('id,display_name,email').in('id',userIds);
+    if(error)throw error;profiles=data||[];
+   }
+   const profileMap=new Map(profiles.map(profile=>[profile.id,profile]));
+   const verifications=userIds.map(userId=>{
+    const state=states.get(userId),request=requests.get(userId);
+    return {user_id:userId,status:state?.changes?.status||'pending',note:request?.changes?.note||'',user:profileMap.get(userId)||null};
+   }).filter(item=>item.user);
+   const {data:reportsData,error:reportsError}=await client.from('nexora_reports').select('id,app_id,reason,details,reporter_id,created_at').eq('status','open').like('details','review_id:%').order('created_at',{ascending:false}).limit(500);
+   if(reportsError)throw reportsError;
+   const reviewIds=(reportsData||[]).map(report=>String(report.details||'').match(/^review_id:([0-9a-f-]{36})$/i)?.[1]).filter(Boolean);
+   let reviews=[];
+   if(reviewIds.length){
+    const {data,error}=await client.from('nexora_reviews').select('id,body,user_id,app_id').in('id',reviewIds);
+    if(error)throw error;reviews=data||[];
+   }
+   const reviewMap=new Map(reviews.map(review=>[review.id,review]));
+   const reports=(reportsData||[]).map(report=>{
+    const reviewId=String(report.details||'').match(/^review_id:([0-9a-f-]{36})$/i)?.[1];
+    const review=reviewMap.get(reviewId);
+    return {id:report.id,app_id:report.app_id,reason:report.reason,review_user_id:review?.user_id||null,review:review?{body:review.body}:null};
+   }).filter(report=>report.review_user_id);
+   return send(res,200,{verifications,reports});
+  }
   if(a==='verify_decide'){
    if(!['super_admin','admin','moderator'].includes(p.role))return send(res,403,{error:'غير مصرح بإدارة طلبات التوثيق'});
    const userId=clean(b.id),status=clean(b.status);
