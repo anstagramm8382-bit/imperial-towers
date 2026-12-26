@@ -327,6 +327,17 @@ module.exports=async function(req,res){
    await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
    return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl});
   }
+  if(a==='developer'){
+   const developerId=clean(b.id);
+   if(!/^[0-9a-f-]{36}$/i.test(developerId))return send(res,400,{error:'معرّف المطور غير صالح'});
+   const {data:developer,error:developerError}=await client.from('nexora_profiles').select('id,display_name,role,status').eq('id',developerId).maybeSingle();
+   if(developerError)throw developerError;
+   if(!developer||developer.status!=='active'||!['developer','super_admin'].includes(developer.role))return send(res,404,{error:'حساب المطور غير متاح'});
+   const {data:decisions,error:decisionError}=await client.from('nexora_audit_log').select('changes,at').eq('target',developerId).eq('action','verify_decide').order('at',{ascending:false}).limit(1);
+   if(decisionError)throw decisionError;
+   const verified=decisions?.[0]?.changes?.status==='verified';
+   return send(res,200,{id:developer.id,name:developer.display_name||'مطور',verified});
+  }
   if(a==='changelog'){
    const appId=clean(b.app_id);
    if(!/^[0-9a-f-]{36}$/i.test(appId))return send(res,400,{error:'معرّف التطبيق غير صالح'});
