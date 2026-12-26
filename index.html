@@ -1471,7 +1471,7 @@ const pages = {
         const list=panel('إحصائيات التحميلات','بيانات آخر سنة');const d=await api('stats');if(sequence!==showSequence)return;
         const totals={};for(const x of d.rows||[])totals[x.day]=(totals[x.day]||0)+Number(x.total||0);
         for(const [day,n] of Object.entries(totals))row(list,day,n+' تحميل');
-        const exportButton=btn('تصدير CSV',()=>{const cell=v=>'\"'+String(v).replace(/^[=+\\-@]/,\"'      if(tab==='audit'){\").replace(/\"/g,'\"\"')+'\"';const a=document.createElement('a');a.download='iraq-store-downloads.csv';a.href=URL.createObjectURL(new Blob(['\\ufeffday,app,downloads\\n'+(d.rows||[]).map(x=>[x.day,x.app,x.total].map(cell).join(',')).join('\\n')],{type:'text/csv;charset=utf-8'}));a.click();});content.querySelector('.admin-panel-head').append(exportButton);empty(list);return;
+        const exportButton=btn('تصدير CSV',()=>{const csv='day,app,downloads\n'+(d.rows||[]).map(x=>[x.day,x.app,x.total].map(v=>String(v??'').replace(/[\\r\\n,]/g,' ')).join(',')).join('\n');const link=document.createElement('a');link.download='iraq-store-downloads.csv';link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.click();});content.querySelector('.admin-panel-head').append(exportButton);empty(list);return;
       }
       if(tab==='permissions'){
         const list=panel('الصلاحيات','إدارة أدوار المشرفين — للمالك فقط');if(me.role!=='super_admin'){row(list,'غير متاح','هذه الصفحة مخصصة للمالك.');return;}
