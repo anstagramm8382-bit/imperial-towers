@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [Flow]
-    paths: ['iraq-store-v46.zip']
 permissions:
   contents: write
 jobs:
