@@ -152,6 +152,22 @@ const ownedApkKey=(key,userId)=>{
  try{const u=new URL(key);return u.hostname.endsWith('.public.blob.vercel-storage.com')&&u.pathname.startsWith('/apks/'+userId+'/')&&/\.apk$/i.test(u.pathname);}
  catch{return false;}
 };
+async function deleteStoredApk(key,ownerId){
+ if(typeof key!=='string'||!ownedApkKey(key,ownerId))throw Object.assign(Error('مفتاح ملف APK غير آمن أو لا يخص مالك التطبيق'),{status:409});
+ if(key.startsWith('r2:')){
+  if(!r2Ready())throw Object.assign(Error('إعدادات R2 غير مكتملة؛ لم يتم حذف الملف'),{status:503});
+  const response=await fetch(r2Url('DELETE',key));
+  if(!response.ok&&response.status!==404)throw Object.assign(Error('فشل حذف ملف APK من R2 ('+response.status+')'),{status:502});
+  return 'r2';
+ }
+ if(/^apps\\/[0-9a-f-]{36}\\/[0-9a-f-]{36}\\.apk$/i.test(key)){
+  const {error}=await setup().storage.from(STORAGE_BUCKET).remove([key]);
+  if(error)throw error;
+  return 'supabase';
+ }
+ // Vercel Blob legacy URLs need a provider token and are not silently treated as deleted.
+ throw Object.assign(Error('يوجد ملف قديم على Vercel Blob؛ لم يتم حذف سجل التطبيق حتى لا نفقد رابط الملف دون تأكيد الحذف الفعلي'),{status:409});
+}
 const ownedImageKey=(key,userId)=>{
  if(typeof key!=='string'||key.includes('..'))return false;
  if(/^images\/[a-zA-Z0-9._-]+$/.test(key))return true;
@@ -660,13 +676,25 @@ module.exports=async function(req,res){
    const {data:app,error:appError}=await client.from('nexora_apps').select('id,name,owner_id,status').eq('id',id).maybeSingle();
    if(appError)throw appError;
    if(!app)return send(res,404,{error:'التطبيق غير موجود'});
-   if(action==='suspend'||action==='delete'){
-    if(action==='suspend'&&app.status==='deleted')return send(res,409,{error:'لا يمكن تعطيل تطبيق محذوف من المتجر'});
-    const status=action==='suspend'?'suspended':'deleted';
-    const {error}=await client.from('nexora_apps').update({is_published:false,status,updated_at:new Date().toISOString()}).eq('id',id);
+   if(action==='suspend'){
+    if(app.status==='deleted')return send(res,409,{error:'لا يمكن تعطيل تطبيق محذوف من المتجر'});
+    const {error}=await client.from('nexora_apps').update({is_published:false,status:'suspended',updated_at:new Date().toISOString()}).eq('id',id);
     if(error)throw error;
-    await audit(p,action==='suspend'?'admin_suspend_app':'admin_delete_app',id,{name:app.name});
-    return send(res,200,{ok:true,status});
+    await audit(p,'admin_suspend_app',id,{name:app.name});
+    return send(res,200,{ok:true,status:'suspended'});
+   }
+   if(action==='delete'){
+    const {data:versions,error:versionsError}=await client.from('nexora_app_versions').select('id,object_key').eq('app_id',id);
+    if(versionsError)throw versionsError;
+    const removed={r2:0,supabase:0};
+    for(const version of versions||[]){
+     try{const provider=await deleteStoredApk(version.object_key,app.owner_id);removed[provider]++;}
+     catch(error){return send(res,error.status||502,{error:'تعذر إكمال الحذف؛ تم حذف '+(removed.r2+removed.supabase)+' ملف APK من أصل '+(versions||[]).length+'. '+error.message,removed,total:(versions||[]).length});}
+    }
+    const {error}=await client.from('nexora_apps').update({is_published:false,status:'deleted',updated_at:new Date().toISOString()}).eq('id',id);
+    if(error)throw error;
+    await audit(p,'admin_delete_app',id,{name:app.name,removed,total:(versions||[]).length});
+    return send(res,200,{ok:true,status:'deleted',removed,total:(versions||[]).length});
    }
    if(action==='message'){
     const message=clean(b.message);
