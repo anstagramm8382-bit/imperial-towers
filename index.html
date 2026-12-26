@@ -1428,10 +1428,22 @@ async function start() {
 
   const session = (await sb.auth.getSession()).data.session;
   me = null;
+  let settingRows = [], categoryRows = [];
   if (session?.user) {
     try {
-      const boot = await api('bootstrap', {});
+      // Fetch the verified profile and public store data together instead of waiting
+      // for the profile round-trip before starting the settings/categories requests.
+      const [boot, loadedSettings, loadedCategories] = await Promise.all([
+        api('bootstrap', {}),
+        q(sb.from('nexora_settings').select('*')).catch(e => {
+          if (/nexora_settings|schema cache|does not exist|could not find the table/i.test(e.message)) return [];
+          throw e;
+        }),
+        q(sb.from('nexora_categories').select('*').order('sort_order'))
+      ]);
       me = boot?.profile || null;
+      settingRows = loadedSettings;
+      categoryRows = loadedCategories;
       if (!me) throw new Error('تعذر تحميل بيانات الحساب');
       if (me?.status === 'banned') { await sb.auth.signOut(); me = null; }
     } catch (e) {
@@ -1449,14 +1461,6 @@ async function start() {
     render();
     return;
   }
-
-  const [settingRows, categoryRows] = await Promise.all([
-    q(sb.from('nexora_settings').select('*')).catch(e => {
-      if (/nexora_settings|schema cache|does not exist|could not find the table/i.test(e.message)) return [];
-      throw e;
-    }),
-    q(sb.from('nexora_categories').select('*').order('sort_order'))
-  ]);
   settings = Object.fromEntries(settingRows.map(r => [r.key, r.value]));
   settings.store_name ||= STORE_NAME;
   settings.primary_color ||= '#0A84FF';
