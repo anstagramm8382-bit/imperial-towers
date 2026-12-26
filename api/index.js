@@ -104,17 +104,46 @@ async function r2StorageStats(){
   const response=await fetch(url);
   if(!response.ok)throw Object.assign(Error('تعذر قراءة إحصائيات تخزين R2 ('+response.status+')'),{status:503});
   const xml=await response.text();
-  for(const match of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)){
-   const size=Number(xmlValue(match[1],'Size'));
-   if(Number.isFinite(size)&&size>=0){bytes+=size;count++;}
-  }
+  for(const match of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)){const size=Number(xmlValue(match[1],'Size'));if(Number.isFinite(size)&&size>=0){bytes+=size;count++;}}
   if(!/<IsTruncated>true<\/IsTruncated>/.test(xml)){token='';break;}
-  token=xmlValue(xml,'NextContinuationToken');
-  if(!token)throw Object.assign(Error('تعذر إكمال قراءة ملفات R2'),{status:503});
-  pages++;
-  if(pages>10000)throw Object.assign(Error('تجاوز فحص التخزين الحد الآمن للصفحات'),{status:503});
+  token=xmlValue(xml,'NextContinuationToken');if(!token)throw Object.assign(Error('تعذر إكمال قراءة ملفات R2'),{status:503});
+  pages++;if(pages>10000)throw Object.assign(Error('تجاوز فحص التخزين الحد الآمن للصفحات'),{status:503});
  }while(token);
- return {bytes,count,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:Math.max(0,R2_SHARED_LIMIT_BYTES-bytes),percent:Math.min(100,bytes/R2_SHARED_LIMIT_BYTES*100),full:bytes>=R2_SHARED_LIMIT_BYTES};
+ return {bytes,count};
+}
+async function legacySupabaseStorageStats(){
+ const storage=setup().storage.from(STORAGE_BUCKET);let bytes=0,count=0,visited=0;
+ async function walk(prefix=''){
+  let offset=0;
+  while(true){
+   const {data,error}=await storage.list(prefix,{limit:1000,offset});if(error)throw error;
+   const entries=data||[];
+   for(const item of entries){
+    if(++visited>1000000)throw Object.assign(Error('تجاوز فحص ملفات Supabase الحد الآمن'),{status:503});
+    if(item.id||item.metadata){const size=Number(item.metadata?.size||0);if(Number.isFinite(size)&&size>=0){bytes+=size;count++;}}
+    else await walk(prefix+item.name+'/');
+   }
+   if(entries.length<1000)break;offset+=entries.length;
+  }
+ }
+ await walk('');return {bytes,count};
+}
+async function legacyVercelBlobStats(){
+ if(!process.env.BLOB_READ_WRITE_TOKEN)return {bytes:0,count:0,tracked:false};
+ const {list}=await import('@vercel/blob');let bytes=0,count=0,cursor='',pages=0,hasMore=true;
+ while(hasMore){
+  const page=await list({limit:1000,...(cursor?{cursor}:{})});
+  for(const blob of page.blobs||[]){bytes+=Number(blob.size||0);count++;}
+  hasMore=!!page.hasMore;cursor=page.cursor||'';pages++;
+  if(hasMore&&!cursor)throw Object.assign(Error('تعذر إكمال قراءة ملفات Vercel Blob القديمة'),{status:503});
+  if(pages>10000)throw Object.assign(Error('تجاوز فحص Vercel Blob الحد الآمن'),{status:503});
+ }
+ return {bytes,count,tracked:true};
+}
+async function sharedStorageStats(){
+ const [r2,supabase,vercelBlob]=await Promise.all([r2StorageStats(),legacySupabaseStorageStats(),legacyVercelBlobStats()]);
+ const bytes=r2.bytes+supabase.bytes+vercelBlob.bytes,count=r2.count+supabase.count+vercelBlob.count;
+ return {bytes,count,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:Math.max(0,R2_SHARED_LIMIT_BYTES-bytes),percent:Math.min(100,bytes/R2_SHARED_LIMIT_BYTES*100),full:bytes>=R2_SHARED_LIMIT_BYTES,providers:{r2,supabase,vercelBlob}};
 }
 const ownedApkKey=(key,userId)=>{
  if(typeof key!=='string'||key.includes('..'))return false;
@@ -321,27 +350,14 @@ module.exports=async function(req,res){
    const {error:updateError}=await client.auth.admin.updateUserById(profile.id,{app_metadata:meta});if(updateError)throw updateError;
    return send(res,200,{ok:true,selected:meta.github_selected_repository});
   }
-  if(a==='media'){const k=url.searchParams.get('k')||'';if(!/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('cache-control','public, max-age=300, stale-while-revalidate=600');res.setHeader('location',await signed(k,false,false,3600));return res.end();}
-  if(a==='blob_upload'){
-   const {handleUpload}=await import('@vercel/blob/client');
-   const result=await handleUpload({
-    body:b,request:req,
-    onBeforeGenerateToken:async pathname=>{
-     const current=await actor(req),profile=current?.profile;
-     if(!profile||profile.status==='banned'||!['developer','super_admin'].includes(profile.role))throw Error('غير مصرح برفع APK');
-     if(!/^apks\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(pathname)||!pathname.startsWith('apks/'+profile.id+'/'))throw Error('مسار رفع غير صالح');
-     return {allowedContentTypes:['application/vnd.android.package-archive','application/octet-stream'],maximumSizeInBytes:500*1024*1024,addRandomSuffix:false,tokenPayload:JSON.stringify({userId:profile.id})};
-    },
-    onUploadCompleted:async({blob,tokenPayload})=>{console.log('APK blob uploaded',blob.pathname,tokenPayload);}
-   });
-   return send(res,200,result);
-  }
+  if(a==='media'){const k=url.searchParams.get('k')||'',legacy=/^(images|brand)\/[a-zA-Z0-9_./-]+$/.test(k),current=/^r2:images\/[a-zA-Z0-9_./-]+$/.test(k);if((!legacy&&!current)||k.includes('..'))return send(res,400,{error:'مفتاح ملف غير صالح'});res.statusCode=302;res.setHeader('cache-control','public, max-age=300, stale-while-revalidate=600');res.setHeader('location',await fileUrl(k));return res.end();}
+  if(a==='blob_upload')return send(res,410,{error:'تم إيقاف الرفع إلى Vercel Blob. استخدم مخزن R2 المشترك.'});
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
   if(a==='web_build'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'تحويل المواقع إلى APK متاح للمطورين فقط'});
-   let source;
-   try{source=new URL(clean(b.url));}catch{return send(res,400,{error:'رابط ملف ZIP غير صالح'});}
-   if(source.protocol!=='https:'||!source.hostname.endsWith('.public.blob.vercel-storage.com')||!source.pathname.startsWith('/web/'+p.id+'/')||!source.pathname.toLowerCase().endsWith('.zip'))return send(res,400,{error:'ملف ZIP يجب أن يكون مرفوعاً من حسابك عبر صفحة البناء'});
+   const zipKey=clean(b.key);
+   if(!/^r2:web\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.zip$/i.test(zipKey)||!zipKey.startsWith('r2:web/'+p.id+'/'))return send(res,400,{error:'ملف ZIP يجب أن يكون مرفوعاً إلى R2 من حسابك'});
+   const source=new URL(r2Url('GET',zipKey,{expires:604800}));
    const appName=clean(b.name),packageName=clean(b.package);
    if(appName.length<2||appName.length>80)return send(res,400,{error:'اسم التطبيق يجب أن يكون بين حرفين و80 حرفاً'});
    if(!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*){1,5}$/.test(packageName))return send(res,400,{error:'اسم الحزمة غير صالح، مثال: com.example.myapp'});
@@ -381,31 +397,25 @@ module.exports=async function(req,res){
   }
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
   if(a==='bootstrap'){
-   const avatarKey=clean(who.user.user_metadata?.avatar_key);
-   let avatarUrl=null;
-   if(avatarKey.startsWith('images/profiles/'+p.id+'/')&&/\.(png|jpg|webp)$/i.test(avatarKey)){
-    try{avatarUrl=await signed(avatarKey);}catch(e){console.error('avatar signed URL:',e.message);}
-   }
+   const avatarKey=clean(who.user.user_metadata?.avatar_key);let avatarUrl=null;
+   if((avatarKey.startsWith('images/profiles/'+p.id+'/')||avatarKey.startsWith('r2:images/profiles/'+p.id+'/'))&&/\.(png|jpg|webp)$/i.test(avatarKey)){try{avatarUrl=await fileUrl(avatarKey);}catch(e){console.error('avatar signed URL:',e.message);}}
    return send(res,200,{ok:true,profile:{...p,avatar_key:avatarKey||null,avatar_url:avatarUrl}});
   }
   if(a==='profile_avatar_upload_url'){
-   const types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
-   const type=clean(b.type),size=Number(b.size);
+   const types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'},type=clean(b.type),size=Number(b.size);
+   if(!r2Ready())return send(res,503,{error:'تخزين R2 غير مهيأ؛ لا يمكن رفع الصورة ضمن الحصة المشتركة.'});
    if(!types[type])return send(res,400,{error:'اختر صورة PNG أو JPG أو WEBP'});
-   if(!Number.isFinite(size)||size<1||size>3*1024*1024)return send(res,400,{error:'حجم الصورة يجب ألا يتجاوز 3 ميغابايت'});
-   const key='images/profiles/'+p.id+'/'+crypto.randomUUID()+'.'+types[type];
-   const {data,error}=await setup().storage.from(STORAGE_BUCKET).createSignedUploadUrl(key);
-   if(error)throw error;
-   return send(res,200,{key,token:data.token});
+   if(!Number.isInteger(size)||size<1||size>3*1024*1024)return send(res,400,{error:'حجم الصورة يجب ألا يتجاوز 3 ميغابايت'});
+   const stats=await sharedStorageStats();if(stats.bytes+size>R2_SHARED_LIMIT_BYTES)return send(res,507,{error:'امتلأت المساحة المشتركة للعراق ستور (10GB).',usedBytes:stats.bytes,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:stats.remainingBytes});
+   const key='r2:images/profiles/'+p.id+'/'+crypto.randomUUID()+'.'+types[type],put=r2Url('PUT',key,{headers:{'content-length':String(size),'content-type':type,'if-none-match':'*'}});
+   return send(res,200,{key,put});
   }
   if(a==='profile_avatar_set'){
-   const key=clean(b.key);
-   if(!/^images\/profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(key)||!key.startsWith('images/profiles/'+p.id+'/'))return send(res,400,{error:'مسار صورة الملف الشخصي غير صالح'});
+   const key=clean(b.key),legacy=/^images\/profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(key)&&key.startsWith('images/profiles/'+p.id+'/'),current=/^r2:images\/profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(key)&&key.startsWith('r2:images/profiles/'+p.id+'/');
+   if(!legacy&&!current)return send(res,400,{error:'مسار صورة الملف الشخصي غير صالح'});
    const {data:user,error:ue}=await client.auth.admin.getUserById(p.id);if(ue)throw ue;
-   const metadata={...(user.user_metadata||{}),avatar_key:key};
-   const {error:se}=await client.auth.admin.updateUserById(p.id,{user_metadata:metadata});if(se)throw se;
-   const avatarUrl=await signed(key);
-   await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
+   const metadata={...(user.user_metadata||{}),avatar_key:key};const {error:se}=await client.auth.admin.updateUserById(p.id,{user_metadata:metadata});if(se)throw se;
+   const avatarUrl=await fileUrl(key);await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
    return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl});
   }
   if(a==='view'){
@@ -549,33 +559,22 @@ module.exports=async function(req,res){
    return send(res,200,{ok:true,profile:updated});
   }
   if(a==='become_developer'){if(p.role!=='user')return send(res,400,{error:'الحساب لا يحتاج تفعيل مطور'});const {error}=await client.from('nexora_profiles').update({role:'developer'}).eq('id',p.id);if(error)throw error;await audit(p,'become_developer',p.id);return send(res,200,{ok:true});}
-  if(a==='upload_url'||a==='image_url'){
+  if(a==='upload_url'||a==='image_url'||a==='zip_upload_url'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
-   if(a==='upload_url'){
-    if(!r2Ready())return send(res,503,{error:'تخزين R2 غير مهيأ؛ تم إيقاف رفع APK حتى لا يتم تجاوز الحصة المشتركة.'});
-    if(b.app_id){
-     await ownApp(clean(b.app_id));
-    }else{
-     const quota=await developerAppLimit(p);
-     if(quota.count>=quota.limit)return send(res,409,{error:'وصلت إلى الحد الأقصى وهو '+quota.limit+' تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.',limit:quota.limit,count:quota.count});
-    }
-    if(b.type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});
-    if(r2Ready()){
-     const size=Number(b.size);
-     if(!Number.isInteger(size)||size<100||size>500*1024*1024)return send(res,400,{error:'حجم APK غير صالح (الحد الأقصى 500 ميغابايت)'});
-     const storageStats=await r2StorageStats();
-     if(storageStats.bytes+size>R2_SHARED_LIMIT_BYTES)return send(res,507,{error:'امتلأت المساحة المشتركة للعراق ستور (10GB). لا تتوفر مساحة كافية لهذا الملف.',usedBytes:storageStats.bytes,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:storageStats.remainingBytes});
-     const key='r2:apks/'+p.id+'/'+crypto.randomUUID()+'.apk';
-     const put=r2Url('PUT',key,{headers:{'content-length':String(size),'content-type':'application/vnd.android.package-archive','if-none-match':'*'}});
-     return send(res,200,{key,put});
-    }
-   }
-   const image=a==='image_url',types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'},type=image?b.type:'application/vnd.android.package-archive';
+   if(!r2Ready())return send(res,503,{error:'تخزين R2 غير مهيأ؛ تم إيقاف الرفع حتى لا يتم تجاوز الحصة المشتركة.'});
+   const image=a==='image_url',zip=a==='zip_upload_url',types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+   const type=image?b.type:zip?'application/zip':'application/vnd.android.package-archive';
    if(image&&!types[type])return send(res,400,{error:'نوع الصورة غير مدعوم'});
-   const size=Number(b.size);if(!Number.isFinite(size)||size<1||size>(image?8:500)*1024*1024)return send(res,400,{error:image?'حجم الصورة غير صالح':'الحد الأقصى لملف APK هو 500 ميغابايت'});
-   if(!image&&type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});
-   if(!image)return send(res,200,{key:'apks/'+p.id+'/'+crypto.randomUUID()+'.apk'});
-   const key=makeKey('images',types[type]);const {data,error}=await setup().storage.from(STORAGE_BUCKET).createSignedUploadUrl(key);if(error)throw error;return send(res,200,{key,token:data.token});
+   if(zip&&type!=='application/zip')return send(res,400,{error:'نوع ملف ZIP غير صالح'});
+   if(!image&&!zip&&type!=='application/vnd.android.package-archive')return send(res,400,{error:'نوع ملف APK غير صالح'});
+   if(!image&&!zip){if(b.app_id)await ownApp(clean(b.app_id));else{const quota=await developerAppLimit(p);if(quota.count>=quota.limit)return send(res,409,{error:'وصلت إلى الحد الأقصى وهو '+quota.limit+' تطبيقات لهذا الحساب. تواصل مع الإدارة لزيادة الحد.',limit:quota.limit,count:quota.count});}}
+   const size=Number(b.size),max=image?8*1024*1024:zip?50*1024*1024:500*1024*1024,min=image?1:zip?1:100;
+   if(!Number.isInteger(size)||size<min||size>max)return send(res,400,{error:image?'حجم الصورة غير صالح':zip?'حجم ZIP يجب ألا يتجاوز 50 ميغابايت':'حجم APK غير صالح (الحد الأقصى 500 ميغابايت)'});
+   const stats=await sharedStorageStats();
+   if(stats.bytes+size>R2_SHARED_LIMIT_BYTES)return send(res,507,{error:'امتلأت المساحة المشتركة للعراق ستور (10GB). لا تتوفر مساحة كافية لهذا الملف.',usedBytes:stats.bytes,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:stats.remainingBytes});
+   const folder=image?'images':zip?'web':'apks',ext=image?types[type]:zip?'zip':'apk',key='r2:'+folder+'/'+p.id+'/'+crypto.randomUUID()+'.'+ext;
+   const put=r2Url('PUT',key,{headers:{'content-length':String(size),'content-type':type,'if-none-match':'*'}});
+   return send(res,200,{key,put});
   }
   if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
   if(a==='dev_stats'){
@@ -679,19 +678,8 @@ module.exports=async function(req,res){
     return send(res,200,{count:count||0});
    }
   if(a==='storage'){
-   requirePermission(p,'storage');
-   const storage=client.storage.from(STORAGE_BUCKET);
-   const folders=await storage.list('apps',{limit:1000});
-   if(folders.error)throw folders.error;
-   let objects=[];
-   for(const folder of (folders.data||[]).filter(x=>!x.id)){
-    const page=await storage.list('apps/'+folder.name,{limit:1000});
-    if(page.error)throw page.error;
-    objects.push(...(page.data||[]).filter(x=>x.id));
-   }
-   const supabaseBytes=objects.reduce((n,x)=>n+Number(x.metadata?.size||0),0);
-   const r2=await r2StorageStats();
-   return send(res,200,{count:objects.length,bytes:supabaseBytes,maxFileSize:52428800,bucket:STORAGE_BUCKET,orphans:'غير محسوب',shared:{provider:'Cloudflare R2',bucket:process.env.R2_BUCKET,usedBytes:r2.bytes,files:r2.count,limitBytes:r2.limitBytes,remainingBytes:r2.remainingBytes,percent:r2.percent,full:r2.full},supabase:{files:objects.length,bytes:supabaseBytes,scope:'مخزن منفصل؛ غير داخل حصة R2 المشتركة'}});
+   requirePermission(p,'storage');const stats=await sharedStorageStats(),v=stats.providers;
+   return send(res,200,{shared:{provider:'حصة مشتركة لكل المستخدمين',usedBytes:stats.bytes,files:stats.count,limitBytes:stats.limitBytes,remainingBytes:stats.remainingBytes,percent:stats.percent,full:stats.full},breakdown:{r2:{provider:'Cloudflare R2',bucket:process.env.R2_BUCKET,files:v.r2.count,bytes:v.r2.bytes},supabase:{provider:'Supabase Storage (ملفات قديمة)',files:v.supabase.count,bytes:v.supabase.bytes},vercelBlob:{provider:'Vercel Blob (ملفات قديمة)',files:v.vercelBlob.count,bytes:v.vercelBlob.bytes,tracked:v.vercelBlob.tracked}},note:'الملفات الجديدة (APK والصور وZIP) تُرفع إلى Cloudflare R2. الملفات القديمة في Supabase وVercel Blob محسوبة ضمن الحصة المشتركة.'});
   }
   if(a==='review_report'){
    const reviewId=clean(b.id),reason=clean(b.reason);
