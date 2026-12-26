@@ -1600,27 +1600,31 @@ extend('admin', async () => {
     }));
   }
   if (has('storage')) {
-    el('h3', 'التخزين');
-    const storagePanel=el('section','');
+    const storageSection=el('section','');
+    storageSection.className='admin-storage-section';
+    el('h2','التخزين المشترك',storageSection);
+    el('p','إدارة ومراقبة المساحة المستخدمة من جميع مستخدمي المتجر.',storageSection);
+    const storagePanel=el('section','',storageSection);
     storagePanel.className='card';
     const refreshStorage=async()=>{
       const s=await api('storage'), shared=s.shared||{}, b=s.breakdown||s.providers||{}, r2=b.r2||{}, supabase=b.supabase||{}, vercelBlob=b.vercelBlob||{};
       storagePanel.textContent='';
-      el('h4','الحصة المشتركة لكل المستخدمين — 10GB',storagePanel);
+      el('h3','الحصة المشتركة — 10 GB',storagePanel);
       el('p',`المستخدم: ${(shared.usedBytes/1073741824).toFixed(2)} GB من 10 GB`,storagePanel);
-      const meter=el('meter','',storagePanel);meter.min=0;meter.max=100;meter.value=shared.percent;meter.style.width='100%';
-      el('p',`المتبقي: ${(shared.remainingBytes/1073741824).toFixed(2)} GB — عدد الملفات: ${shared.files}`,storagePanel);
+      const meter=el('meter','',storagePanel);meter.min=0;meter.max=100;meter.value=shared.percent||0;meter.style.width='100%';
+      el('p',`المتبقي: ${((shared.remainingBytes||0)/1073741824).toFixed(2)} GB — عدد الملفات: ${shared.files||0}`,storagePanel);
       el('p',shared.full?'المساحة المشتركة ممتلئة؛ تم إيقاف الرفع الجديد.':'المساحة المشتركة متاحة.',storagePanel);
       el('hr','',storagePanel);
-      el('h4','تفصيل المخازن',storagePanel);
+      el('h3','تفصيل المخازن',storagePanel);
       el('p',`Cloudflare R2: ${r2.files??r2.count??0} ملف — ${((r2.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
       el('p',`Supabase (ملفات قديمة): ${supabase.files??supabase.count??0} ملف — ${((supabase.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
       el('p',`Vercel Blob (ملفات قديمة): ${vercelBlob.files??vercelBlob.count??0} ملف — ${((vercelBlob.bytes||0)/1048576).toFixed(1)} MB`,storagePanel);
       if(vercelBlob.tracked===false)el('small','تعذر احتساب ملفات Vercel Blob القديمة لأن توكن القراءة غير مهيأ.',storagePanel);
-      el('small',s.note,storagePanel);
+      el('small',s.note||'',storagePanel);
       el('p','تنظيف الملفات القديمة غير المرتبطة متوقف مؤقتاً لحماية بيانات المستخدمين.',storagePanel);
     };
-    view.append(storagePanel,btn('تحديث إحصائيات التخزين',refreshStorage));
+    storageSection.append(btn('تحديث إحصائيات التخزين',refreshStorage));
+    view.append(storageSection);
     await refreshStorage();
   }
   if (has('settings')) picker('تغيير الشعار', false, async ([key]) => { await api('logo', { key }); location.reload(); });
@@ -1910,29 +1914,34 @@ extend('admin', async () => {
   }
 });
 
-// Runs last: gather loose admin blocks into one tab instead of stacking them around the panel
+// Runs last: keep storage in its own dedicated administration tab.
 extend('admin', async () => {
   const shell = view.querySelector('.admin-shell'), nav = view.querySelector('#admin-nav'), main = view.querySelector('.admin-main');
   if (!shell || !nav || !main) return;
+  const storageSection = view.querySelector('.admin-storage-section');
   const extras = document.createElement('div'); extras.className = 'admin-extras'; extras.hidden = true;
-  extras.append(...[...view.childNodes].filter(n => n !== shell));
-  view.append(extras);
+  extras.append(...[...view.childNodes].filter(n => n !== shell && n !== storageSection));
+  const storageView = document.createElement('div'); storageView.className = 'admin-storage-view'; storageView.hidden = true;
+  if (storageSection) storageView.append(storageSection);
+  view.append(extras, storageView);
   const tab = document.createElement('button'); tab.type = 'button'; tab.innerHTML = '<span>☰</span>أدوات أخرى';
-  nav.append(tab);
+  const storageTab = document.createElement('button'); storageTab.type = 'button'; storageTab.innerHTML = '<span>▤</span>التخزين';
+  nav.append(storageTab, tab);
   nav.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    const other = b === tab;
-    extras.hidden = !other; main.style.display = other ? 'none' : '';
-    if (other) nav.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === tab));
-    else tab.classList.remove('active');
+    const isStorage = b === storageTab, isExtras = b === tab;
+    if (!isStorage && !isExtras) {
+      extras.hidden = true; storageView.hidden = true; main.style.display = '';
+      tab.classList.remove('active'); storageTab.classList.remove('active');
+      return;
+    }
+    main.style.display = 'none';
+    extras.hidden = !isExtras; storageView.hidden = !isStorage;
+    nav.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
   });
 });
 
-view.addEventListener('change', e => {
-  const { id, files } = e.target;
-  if (id !== 'i' && id !== 'sh') return;
-  [...files].slice(0, id === 'i' ? 1 : 6).forEach(f => uploadImage(f, id === 'i' ? 512 : 1440).catch(err => toast(err.message, true)));
-});
+// Images are uploaded once, during the final submit flow; do not upload on file selection.
 
 
 extend('dev', async () => {
