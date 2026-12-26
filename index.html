@@ -1,4 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl" class="booting"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070b14"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="العراق ستور"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./icons/icon.svg"><link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png"><link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"><title>العراق ستور | IRAQ STORE</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://imperial-towers-taupe.vercel.app" crossorigin>
+<link rel="dns-prefetch" href="//fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap"><style>
 :root{color-scheme:dark;--c:#0A84FF;--bg:#060b18;--s:#111a2e;--t:#fff;--m:#9fb0cf;--l:#22304f}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.6 'IBM Plex Sans Arabic',system-ui;padding-bottom:80px}
@@ -814,7 +817,7 @@ body .admin-nav button:not(.active){background:transparent!important}
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
 const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
-let sb, me, cats, settings = {}, deferredInstallPrompt = null;
+let sb, me, cats, settings = {}, deferredInstallPrompt = null, initialHomeAppsCache = null;
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstallPrompt = event; });
 window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; });
 const $ = s => document.querySelector(s), view = $('#view');
@@ -874,10 +877,17 @@ const pages = {
     let n = 0;
     const load = () => run(async () => {
       const mine = ++n;
-      let r = sb.from('nexora_apps').select(APPS).eq('is_published', true).order($('#o').value, { ascending: false }).limit(60);
-      if ($('#c').value) r = r.eq('category_id', $('#c').value);
-      if ($('#s').value) r = r.ilike('name', `%${$('#s').value}%`);
-      const list = await q(r); if (mine !== n || !$('#r')) return;
+      let list = null;
+      if (initialHomeAppsCache) {
+        list = initialHomeAppsCache;
+        initialHomeAppsCache = null;
+      } else {
+        let r = sb.from('nexora_apps').select(APPS).eq('is_published', true).order($('#o').value, { ascending: false }).limit(60);
+        if ($('#c').value) r = r.eq('category_id', $('#c').value);
+        if ($('#s').value) r = r.ilike('name', `%${$('#s').value}%`);
+        list = await q(r);
+      }
+      if (mine !== n || !$('#r')) return;
       $('#r').innerHTML = ''; cards(list, $('#r'));
     });
     $('#s').oninput = $('#c').onchange = $('#o').onchange = load; load();
@@ -1433,17 +1443,21 @@ async function start() {
     try {
       // Fetch the verified profile and public store data together instead of waiting
       // for the profile round-trip before starting the settings/categories requests.
-      const [boot, loadedSettings, loadedCategories] = await Promise.all([
+      const [boot, loadedSettings, loadedCategories, firstHomeApps] = await Promise.all([
         api('bootstrap', {}),
         q(sb.from('nexora_settings').select('*')).catch(e => {
           if (/nexora_settings|schema cache|does not exist|could not find the table/i.test(e.message)) return [];
           throw e;
         }),
-        q(sb.from('nexora_categories').select('*').order('sort_order'))
+        q(sb.from('nexora_categories').select('*').order('sort_order')),
+        (!location.hash || location.hash === '#' || location.hash === '#home')
+          ? q(sb.from('nexora_apps').select(APPS).eq('is_published', true).order('created_at', { ascending: false }).limit(60))
+          : Promise.resolve(null)
       ]);
       me = boot?.profile || null;
       settingRows = loadedSettings;
       categoryRows = loadedCategories;
+      initialHomeAppsCache = firstHomeApps;
       if (!me) throw new Error('تعذر تحميل بيانات الحساب');
       if (me?.status === 'banned') { await sb.auth.signOut(); me = null; }
     } catch (e) {
