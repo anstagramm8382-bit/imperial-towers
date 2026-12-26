@@ -828,6 +828,33 @@ async function api(a, body) {
   const r = await fetch(API_BASE + '/api?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (s?.access_token || '') }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => null); if (!r.ok || !j) { const message = j?.error || (r.status === 504 ? 'استغرق الخادم وقتاً طويلاً، حاول مجدداً' : `تعذر إكمال الطلب (رمز ${r.status})`); throw new Error(message === 'عملية غير معروفة' ? `${message} (${a})` : message); } return j;
 }
+async function uploadApkFile(file,onProgress=()=>{},appId='') {
+  const {key,put}=await api('upload_url',{size:file.size,type:'application/vnd.android.package-archive',...(appId?{app_id:appId}:{})});
+  if(put){
+    await new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();
+      xhr.open('PUT',put,true);
+      xhr.setRequestHeader('If-None-Match','*');
+      xhr.setRequestHeader('Content-Type','application/vnd.android.package-archive');
+      xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.max(0,Math.min(100,Math.round(e.loaded/e.total*100))));};
+      xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(new Error('فشل رفع APK إلى R2 ('+xhr.status+')'));
+      xhr.onerror=()=>reject(new Error('تعذر الاتصال بتخزين R2'));
+      xhr.onabort=()=>reject(new Error('تم إلغاء رفع APK'));
+      xhr.send(file);
+    });
+    onProgress(100);
+    return key;
+  }
+  const session=(await sb.auth.getSession()).data.session;
+  const {upload}=await import('https://esm.sh/@vercel/blob@3/client');
+  const blob=await upload(key,file,{
+    access:'public',contentType:'application/vnd.android.package-archive',multipart:true,
+    handleUploadUrl:API_BASE+'/api?a=blob_upload',
+    headers:{authorization:'Bearer '+(session?.access_token||'')},
+    onUploadProgress:e=>onProgress(Math.max(0,Math.min(100,Math.round(e.percentage||0))))
+  });
+  return blob.url;
+}
 function toast(message, bad) {
   let box = $('#toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.append(box); }
@@ -1114,30 +1141,21 @@ const pages = {
       paintBackgroundUpload();
       box.textContent = 'جار رفع APK إلى التخزين الآمن… يمكنك التنقل داخل المتجر.';
       try {
-        const { key } = await api('upload_url', { size: f.size, type: 'application/vnd.android.package-archive' });
-        const session = (await sb.auth.getSession()).data.session;
-        const { upload } = await import('https://esm.sh/@vercel/blob@3/client');
-        const blob = await upload(key, f, {
-          access: 'public', contentType: 'application/vnd.android.package-archive', multipart: true,
-          handleUploadUrl: API_BASE + '/api?a=blob_upload',
-          headers: { authorization: 'Bearer ' + (session?.access_token || '') },
-          onUploadProgress: e => {
-            const p = Math.max(0, Math.min(100, Math.round(e.percentage || 0)));
-            if (backgroundApk?.id !== taskId) return;
-            backgroundApk.progress = p; paintBackgroundUpload();
-            const bar = $('#g'), pct = $('#gp'), status = $('#gs');
-            if (bar) bar.value = p;
-            if (pct) pct.textContent = p + '%';
-            if (status) status.textContent = p >= 100 ? 'اكتمل الرفع — جارٍ الفحص…' : 'جارٍ رفع ملف APK…';
-          }
+        const uploadedKey = await uploadApkFile(f, p => {
+          if (backgroundApk?.id !== taskId) return;
+          backgroundApk.progress = p; paintBackgroundUpload();
+          const bar = $('#g'), pct = $('#gp'), status = $('#gs');
+          if (bar) bar.value = p;
+          if (pct) pct.textContent = p + '%';
+          if (status) status.textContent = p >= 100 ? 'اكتمل الرفع — جارٍ الفحص…' : 'جارٍ رفع ملف APK…';
         });
-        const x = await api('inspect', { key: blob.url });
-        window.lastProof = { key: blob.url, proof: x.proof };
+        const x = await api('inspect', { key: uploadedKey });
+        window.lastProof = { key: uploadedKey, proof: x.proof };
         if (backgroundApk?.id === taskId) {
-          backgroundApk.url = blob.url; backgroundApk.inspect = x; backgroundApk.progress = 100; backgroundApk.status = 'done'; paintBackgroundUpload();
+          backgroundApk.url = uploadedKey; backgroundApk.inspect = x; backgroundApk.progress = 100; backgroundApk.status = 'done'; paintBackgroundUpload();
         }
         if (mine !== pick) return;
-        uploaded = blob.url; apkIcon = x.icon || null;
+        uploaded = uploadedKey; apkIcon = x.icon || null;
         if ($('#n')) { if (!$('#n').value) $('#n').value = x.name || ''; refreshMock(); }
         if ($('#pv')) $('#pv').innerHTML = `${x.icon ? `<img src="${esc(x.icon)}" alt="">` : ''}<p dir="ltr">${esc(x.package)}<br>${esc(x.version)} (${esc(x.code)}) · API ${esc(x.minSdk)}+ · ${(x.size / 1048576).toFixed(1)} MB</p><p class="admin-chip pending">تم فحص بنية الملف فقط — التوقيع والتطبيق يحتاجان مراجعة قبل النشر.</p>`;
         if ($('#gp')) $('#gp').textContent = '100%';
@@ -1172,18 +1190,15 @@ const pages = {
         const updateButton=[...d.querySelectorAll('button')].find(x=>x.textContent.includes('رفع تحديث'));
         if(updateButton){updateButton.disabled=true;updateButton.textContent='جارٍ رفع التحديث…';}
         try{
-          const {key}=await api('upload_url',{size:file.size,type:'application/vnd.android.package-archive'});
-          const session=(await sb.auth.getSession()).data.session;
-          const {upload}=await import('https://esm.sh/@vercel/blob@3/client');
-          const blob=await upload(key,file,{access:'public',contentType:'application/vnd.android.package-archive',multipart:true,onUploadProgress:e=>{if(updateButton)updateButton.textContent='جارٍ الرفع '+Math.round(e.percentage||0)+'%';},handleUploadUrl:API_BASE+'/api?a=blob_upload',headers:{authorization:'Bearer '+(session?.access_token||'')}});
-          const info=await api('inspect',{key:blob.url});
+          const uploadedKey=await uploadApkFile(file,p=>{if(updateButton)updateButton.textContent='جارٍ الرفع '+p+'%';},a.id);
+          const info=await api('inspect',{key:uploadedKey});
           const currentVersions=(a.nexora_app_versions||[]).filter(v=>v.status==='approved');
           const currentCode=Math.max(0,...currentVersions.map(v=>Number(v.version_code)||0));
           if(info.package!==a.package_name)throw new Error('اسم الحزمة مختلف عن التطبيق الأصلي.');
           if(Number(info.code)<=currentCode)throw new Error('رقم البناء يجب أن يكون أكبر من '+currentCode+'.');
           const notes=prompt('اكتب ملخص التحديث (اختياري):','');
           if(notes===null)return;
-          const result=await api('submit_version',{app_id:a.id,key:blob.url,release_notes:notes,proof:info.proof});
+          const result=await api('submit_version',{app_id:a.id,key:uploadedKey,release_notes:notes,proof:info.proof});
           alert((result.published?'تم نشر التحديث: ':'أُرسل التحديث للمراجعة، والإصدار الحالي باقٍ للمستخدمين: ')+result.version+' · Build '+result.version_code);
           render();
         }finally{if(updateButton){updateButton.disabled=false;updateButton.textContent='رفع تحديث جديد';}}
