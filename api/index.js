@@ -359,6 +359,32 @@ module.exports=async function(req,res){
    const key=makeKey('images',types[type]);const {data,error}=await setup().storage.from(STORAGE_BUCKET).createSignedUploadUrl(key);if(error)throw error;return send(res,200,{key,token:data.token});
   }
   if(a==='inspect'){if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});const k=clean(b.key);if(!ownedApkKey(k,p.id))return send(res,400,{error:'ملف غير صالح أو لا يخص حسابك'});const x=await apkInfo(k);if(!x.package)return send(res,400,{error:'تعذر قراءة هوية التطبيق من APK'});return send(res,200,{name:x.name,package:x.package,version:x.version,code:x.code,minSdk:x.minSdk,size:x.size,signed:false,icon:null});}
+  if(a==='dev_stats'){
+   if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
+   const quota=await developerAppLimit(p);
+   const {data:apps,error:appsError}=await client.from('nexora_apps').select('id,name').eq('owner_id',p.id).order('created_at',{ascending:false}).limit(1000);
+   if(appsError)throw appsError;
+   const list=apps||[],ids=list.map(x=>x.id);
+   const now=Date.now(),weekStart=new Date(now-7*86400000).toISOString(),monthStart=new Date(now-30*86400000).toISOString();
+   const totals=new Map(ids.map(id=>[id,{total:0,week:0,month:0,views:0,ratings:0,sum:0}]));
+   if(ids.length){
+    const {data:events,error:eventError}=await client.from('nexora_download_events').select('app_id,created_at').in('app_id',ids).gte('created_at',monthStart).limit(10000);
+    if(eventError)throw eventError;
+    for(const event of events||[]){
+     const row=totals.get(event.app_id);if(!row)continue;
+     row.total++;row.month++;
+     if(event.created_at>=weekStart)row.week++;
+    }
+    const {data:reviews,error:reviewError}=await client.from('nexora_reviews').select('app_id,rating').in('app_id',ids).limit(10000);
+    if(reviewError)throw reviewError;
+    for(const review of reviews||[]){
+     const row=totals.get(review.app_id);if(!row)continue;
+     row.ratings++;row.sum+=Number(review.rating)||0;
+    }
+   }
+   const rows=list.map(app=>({name:app.name,...totals.get(app.id)}));
+   return send(res,200,{rows,limit:quota.limit,count:quota.count});
+  }
   if(a==='submit'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
    const quota=await developerAppLimit(p);
