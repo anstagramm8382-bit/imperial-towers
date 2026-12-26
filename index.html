@@ -895,16 +895,21 @@ body .admin-nav button:not(.active){background:transparent!important}
 }
 
 
-/* Per-app visible action cards */
+
+/* All per-app controls use consistent action cards */
 #view .admin-list:has(.app-action-card){grid-template-columns:minmax(0,1fr)}
 #view .admin-row:has(.app-action-card){display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:13px}
 #view .admin-row:has(.app-action-card)>.admin-row-main{width:100%}
 #view .admin-row:has(.app-action-card)>.admin-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:9px}
 #view .admin-actions button.app-action-card{display:flex;align-items:center;justify-content:center;min-width:0;min-height:64px;padding:12px 9px;border:1px solid #344a66;border-radius:14px;background:linear-gradient(145deg,#192b43,#101b2d);color:#e8f1ff;font-size:13px;font-weight:800;line-height:1.5;white-space:normal;text-align:center;box-shadow:inset 0 1px #ffffff0a}
+#view .admin-actions button.app-action-publish{border-color:#356b88;color:#a9e5ff}
+#view .admin-actions button.app-action-featured{border-color:#75623a;color:#ffe19a}
 #view .admin-actions button.app-action-suspend{border-color:#8b713d;background:linear-gradient(145deg,#40351e,#211d16);color:#ffdc91}
 #view .admin-actions button.app-action-delete{border-color:#874553;background:linear-gradient(145deg,#47232e,#241820);color:#ffb0ba}
 #view .admin-actions button.app-action-message{border-color:#356b88;background:linear-gradient(145deg,#183d54,#142638);color:#a9e5ff}
+#view .admin-actions button.app-action-deleted{border-color:#874553;color:#ffb0ba;cursor:not-allowed;opacity:.75}
 #view .admin-actions button.app-action-card:active{transform:scale(.98)}
+#view .admin-actions button.app-action-card:disabled{opacity:.65;cursor:not-allowed}
 @media(max-width:600px){
  #view .admin-row:has(.app-action-card)>.admin-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #view .admin-actions button.app-action-card{min-height:58px;padding:10px 7px;font-size:12px}
@@ -914,7 +919,7 @@ body .admin-nav button:not(.active){background:transparent!important}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 25</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 26</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
@@ -1403,13 +1408,22 @@ const pages = {
         const list=panel('إدارة التطبيقات','تحكم بالنشر والتمييز وحالة كل تطبيق');
         const search=document.createElement('input');search.className='admin-search';search.placeholder='ابحث باسم التطبيق أو المطور';content.querySelector('.admin-panel-head').append(search);
         const items=await q(sb.from('nexora_apps').select('*').order('created_at',{ascending:false}).limit(200));
-        const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase())))row(list,a.name,`المطور: ${a.developer_name||'—'} · التحميلات: ${a.download_count||0}`,[
-          act(a.is_published?'إيقاف النشر':'نشر','flags',{id:a.id,is_published:!a.is_published},'muted'),
-          act(a.is_featured?'إلغاء التمييز':'تمييز','flags',{id:a.id,is_featured:!a.is_featured}),
-          (()=>{const b=btn('⏸ تعطيل مؤقتاً',async()=>{if(!confirm('تعطيل التطبيق مؤقتاً وإخفاؤه من المتجر؟'))return;await api('admin_app_action',{id:a.id,action:'suspend'});await show(current);});b.classList.add('app-action-card','app-action-suspend');return b;})(),
-          (()=>{const b=btn('🗑 حذف من المتجر',async()=>{if(!confirm('حذف التطبيق من المتجر؟ سيتم إخفاؤه ولن يُحذف ملف APK من التخزين.'))return;await api('admin_app_action',{id:a.id,action:'delete'});await show(current);});b.classList.add('app-action-card','app-action-delete');return b;})(),
-          (()=>{const b=btn('✉ مراسلة المطور',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}});b.classList.add('app-action-card','app-action-message');return b;})()
-        ],a.is_published?'منشور':'متوقف');empty(list);};
+        const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase()))){
+          const deleted=a.status==='deleted',suspended=a.status==='suspended'||(!a.is_published&&!deleted);
+          const card=(label,kind,fn,disabled=false)=>{const b=btn(label,fn);b.classList.add('app-action-card',kind);b.disabled=disabled;return b;};
+          const actions=deleted?[
+            card('⛔ محذوف من المتجر','app-action-deleted',async()=>{},true),
+            card('✉ مراسلة المطور','app-action-message',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
+          ]:[
+            card(a.is_published?'إيقاف النشر':'نشر', 'app-action-publish',async()=>{await api('flags',{id:a.id,is_published:!a.is_published});await show(current);}),
+            card(a.is_featured?'إلغاء التمييز':'تمييز','app-action-featured',async()=>{await api('flags',{id:a.id,is_featured:!a.is_featured});await show(current);}),
+            card(suspended?'معطّل مؤقتاً':'⏸ تعطيل مؤقتاً','app-action-suspend',async()=>{if(suspended||!confirm('تعطيل التطبيق مؤقتاً وإخفاؤه من المتجر؟'))return;await api('admin_app_action',{id:a.id,action:'suspend'});await show(current);},suspended),
+            card('🗑 حذف من المتجر','app-action-delete',async()=>{if(!confirm('حذف التطبيق من المتجر؟ سيتم إخفاؤه ولن يُحذف ملف APK من التخزين.'))return;await api('admin_app_action',{id:a.id,action:'delete'});await show(current);}),
+            card('✉ مراسلة المطور','app-action-message',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
+          ];
+          const status=deleted?'محذوف':a.is_published?'منشور':suspended?'معطّل مؤقتاً':'متوقف';
+          row(list,a.name,`المطور: ${a.developer_name||'—'} · التحميلات: ${a.download_count||0}`,actions,status);
+        }empty(list);};
         search.oninput=draw;draw();return;
       }
       if(tab==='users'){
