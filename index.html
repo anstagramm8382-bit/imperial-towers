@@ -917,15 +917,15 @@ body .admin-nav button:not(.active){background:transparent!important}
 }
 @media(max-width:360px){#view .admin-row:has(.app-action-card)>.admin-actions{grid-template-columns:1fr}}
 
-</style>
+.app-version{position:fixed;left:0;right:0;bottom:88px;text-align:center;color:#8fa5c3;font-size:11px;z-index:4;pointer-events:none;text-shadow:0 1px 5px #000}body.out .app-version{bottom:10px}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 29</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
-<footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p><small id="app-version" dir="rtl">إصدار المتجر 31</small></footer>
+<small id="app-version" class="app-version" dir="rtl">إصدار المتجر 32</small><footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
 <script>
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
-const APP_VERSION = '31';
+const APP_VERSION = '32';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
 const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
 let sb, me, cats, settings = {}, deferredInstallPrompt = null, initialHomeAppsCache = null;
