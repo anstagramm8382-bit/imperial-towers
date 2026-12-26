@@ -152,12 +152,19 @@ const ownedApkKey=(key,userId)=>{
  try{const u=new URL(key);return u.hostname.endsWith('.public.blob.vercel-storage.com')&&u.pathname.startsWith('/apks/'+userId+'/')&&/\.apk$/i.test(u.pathname);}
  catch{return false;}
 };
+async function r2DeleteObject(key,label){
+ const response=await fetch(r2Url('DELETE',key));
+ if(response.ok||response.status===404)return;
+ const body=(await response.text().catch(()=>'' )).slice(0,12000);
+ const code=xmlValue(body,'Code'),message=xmlValue(body,'Message');
+ const detail=[code,message].filter(Boolean).join(': ');
+ throw Object.assign(Error('فشل حذف '+label+' من R2 ('+response.status+')'+(detail?' — '+detail:'')),{status:response.status===403?403:502});
+}
 async function deleteStoredApk(key,ownerId){
  if(typeof key!=='string'||!ownedApkKey(key,ownerId))throw Object.assign(Error('مفتاح ملف APK غير آمن أو لا يخص مالك التطبيق'),{status:409});
  if(key.startsWith('r2:')){
   if(!r2Ready())throw Object.assign(Error('إعدادات R2 غير مكتملة؛ لم يتم حذف الملف'),{status:503});
-  const response=await fetch(r2Url('DELETE',key));
-  if(!response.ok&&response.status!==404)throw Object.assign(Error('فشل حذف ملف APK من R2 ('+response.status+')'),{status:502});
+  await r2DeleteObject(key,'ملف APK');
   return 'r2';
  }
  if(/^apps\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(key)){
@@ -172,10 +179,24 @@ async function deleteStoredApk(key,ownerId){
 }
 const ownedImageKey=(key,userId)=>{
  if(typeof key!=='string'||key.includes('..'))return false;
- if(/^images\/[a-zA-Z0-9._-]+$/.test(key))return true;
- const match=key.match(/^r2:images\/([0-9a-f-]{36})\/[0-9a-f-]{36}\.(png|jpg|webp)$/i);
- return !!match&&match[1].toLowerCase()===String(userId).toLowerCase();
+ const id=String(userId).toLowerCase();
+ const r2=key.match(/^r2:images\/(?:profiles\/)?([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp)$/i);
+ if(r2)return r2[1].toLowerCase()===id;
+ const legacy=key.match(/^images\/(?:profiles\/)?([0-9a-f-]{36})\/([0-9a-f-]{36})\.(png|jpg|webp)$/i);
+ if(legacy)return legacy[1].toLowerCase()===id;
+ return /^images\/[a-zA-Z0-9._-]+$/.test(key);
 };
+async function deleteStoredImage(key,ownerId){
+ if(!ownedImageKey(key,ownerId)||/^images\/[a-zA-Z0-9._-]+$/.test(key))throw Object.assign(Error('مفتاح الصورة غير آمن أو لا يخص مالك التطبيق'),{status:409});
+ if(key.startsWith('r2:')){
+  if(!r2Ready())throw Object.assign(Error('إعدادات R2 غير مكتملة؛ لم يتم حذف الصورة'),{status:503});
+  await r2DeleteObject(key,'الصورة');
+  return 'r2';
+ }
+ const {error}=await setup().storage.from(STORAGE_BUCKET).remove([key]);
+ if(error)throw error;
+ return 'supabase';
+}
 async function signed(key,upload=false,download=false,expiresIn=180){
  const storage=setup().storage.from(STORAGE_BUCKET);
  if(upload){
@@ -195,7 +216,7 @@ async function actor(req){
  let {data:p,error:pe}=await db.from('nexora_profiles').select('*').eq('id',data.user.id).maybeSingle();
  if(pe)throw pe;
  const email=String(data.user.email||'').toLowerCase();
- const isStoreOwner=email==='mmdeedn@gmail.com';
+ const isStoreOwner=email==='mmdeedn@gmail.com'&&!!data.user.email_confirmed_at;
  if(!p){
   const display=(isStoreOwner?'Ali':String(data.user.user_metadata?.display_name||data.user.email?.split('@')[0]||'مستخدم جديد')).slice(0,80);
   const {error:ie}=await db.from('nexora_profiles').insert({id:data.user.id,email,display_name:display,role:'user',status:'active',permissions:[]});
@@ -438,9 +459,12 @@ module.exports=async function(req,res){
    const key=clean(b.key),legacy=/^images\/profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(key)&&key.startsWith('images/profiles/'+p.id+'/'),current=/^r2:images\/profiles\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(key)&&key.startsWith('r2:images/profiles/'+p.id+'/');
    if(!legacy&&!current)return send(res,400,{error:'مسار صورة الملف الشخصي غير صالح'});
    const {data:user,error:ue}=await client.auth.admin.getUserById(p.id);if(ue)throw ue;
+   const previousKey=clean(user.user_metadata?.avatar_key);
    const metadata={...(user.user_metadata||{}),avatar_key:key};const {error:se}=await client.auth.admin.updateUserById(p.id,{user_metadata:metadata});if(se)throw se;
-   const avatarUrl=await fileUrl(key);await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
-   return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl});
+   const avatarUrl=await fileUrl(key);let oldImageRemoved=false;
+   if(previousKey&&previousKey!==key&&ownedImageKey(previousKey,p.id)){try{await deleteStoredImage(previousKey,p.id);oldImageRemoved=true;}catch(e){console.error('old avatar cleanup pending',e.message);}}
+   await audit(p,'update_profile_avatar',p.id,{avatar_key:key,old_image_removed:oldImageRemoved});
+   return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl,old_image_removed:oldImageRemoved});
   }
   if(a==='view'){
    const appId=clean(b.app_id);
@@ -480,8 +504,9 @@ module.exports=async function(req,res){
    return send(res,200,{ok:true,decision});
   }
   if(a==='moderation'){
-   if(!['super_admin','admin','moderator'].includes(p.role))return send(res,403,{error:'غير مصرح بفتح لوحة الإشراف'});
-   const {data:events,error:eventsError}=await client.from('nexora_audit_log').select('target,action,changes,at').in('action',['verify_request','verify_decide']).order('at',{ascending:false}).limit(2000);
+   const canVerify=can(p,'users'),canReview=can(p,'reports');
+   if(!canVerify&&!canReview)return send(res,403,{error:'غير مصرح بفتح لوحة الإشراف'});
+   const {data:events,error:eventsError}=canVerify?await client.from('nexora_audit_log').select('target,action,changes,at').in('action',['verify_request','verify_decide']).order('at',{ascending:false}).limit(2000):{data:[],error:null};
    if(eventsError)throw eventsError;
    const states=new Map(),requests=new Map();
    for(const event of events||[]){
@@ -499,7 +524,7 @@ module.exports=async function(req,res){
     const state=states.get(userId),request=requests.get(userId);
     return {user_id:userId,status:state?.changes?.status||'pending',note:request?.changes?.note||'',user:profileMap.get(userId)||null};
    }).filter(item=>item.user);
-   const {data:reportsData,error:reportsError}=await client.from('nexora_reports').select('id,app_id,reason,details,reporter_id,created_at').eq('status','open').like('details','review_id:%').order('created_at',{ascending:false}).limit(500);
+   const {data:reportsData,error:reportsError}=canReview?await client.from('nexora_reports').select('id,app_id,reason,details,reporter_id,created_at').eq('status','open').like('details','review_id:%').order('created_at',{ascending:false}).limit(500):{data:[],error:null};
    if(reportsError)throw reportsError;
    const reviewIds=(reportsData||[]).map(report=>String(report.details||'').match(/^review_id:([0-9a-f-]{36})$/i)?.[1]).filter(Boolean);
    let reviews=[];
@@ -516,7 +541,7 @@ module.exports=async function(req,res){
    return send(res,200,{verifications,reports});
   }
   if(a==='verify_decide'){
-   if(!['super_admin','admin','moderator'].includes(p.role))return send(res,403,{error:'غير مصرح بإدارة طلبات التوثيق'});
+   requirePermission(p,'users');
    const userId=clean(b.id),status=clean(b.status);
    if(!/^[0-9a-f-]{36}$/i.test(userId)||!['verified','rejected','revoked'].includes(status))return send(res,400,{error:'بيانات قرار التوثيق غير صالحة'});
    const {data:target,error:targetError}=await client.from('nexora_profiles').select('id,role,status').eq('id',userId).maybeSingle();
@@ -675,7 +700,7 @@ module.exports=async function(req,res){
    requirePermission(p,'apps');
    const id=clean(b.id),action=clean(b.action);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:'معرّف التطبيق غير صالح'});
-   const {data:app,error:appError}=await client.from('nexora_apps').select('id,name,owner_id,status').eq('id',id).maybeSingle();
+   const {data:app,error:appError}=await client.from('nexora_apps').select('id,name,owner_id,status,icon_url,screenshots').eq('id',id).maybeSingle();
    if(appError)throw appError;
    if(!app)return send(res,404,{error:'التطبيق غير موجود'});
    if(action==='suspend'){
@@ -688,10 +713,17 @@ module.exports=async function(req,res){
    if(action==='delete'){
     const {data:versions,error:versionsError}=await client.from('nexora_app_versions').select('id,object_key').eq('app_id',id);
     if(versionsError)throw versionsError;
-    const removed={r2:0,supabase:0,vercelBlob:0};
+    const {error:hideError}=await client.from('nexora_apps').update({is_published:false,status:'deleting',updated_at:new Date().toISOString()}).eq('id',id);
+    if(hideError)throw hideError;
+    const removed={r2:0,supabase:0,vercelBlob:0,images:0},imageKeys=[...new Set([app.icon_url,...(Array.isArray(app.screenshots)?app.screenshots:[])].filter(Boolean))];
     for(const version of versions||[]){
      try{const provider=await deleteStoredApk(version.object_key,app.owner_id);removed[provider]++;}
-     catch(error){return send(res,error.status||502,{error:'تعذر إكمال الحذف؛ تم حذف '+(removed.r2+removed.supabase)+' ملف APK من أصل '+(versions||[]).length+'. '+error.message,removed,total:(versions||[]).length});}
+     catch(error){return send(res,error.status||502,{error:'التطبيق أُخفي من المتجر، لكن تعذر إكمال حذف ملف APK. أعد المحاولة بعد حل سبب الرفض: '+error.message,removed,total:(versions||[]).length,status:'deleting'});}
+    }
+    for(const key of imageKeys){
+     if(!ownedImageKey(key,app.owner_id)||/^images\/[a-zA-Z0-9._-]+$/.test(key))continue;
+     try{await deleteStoredImage(key,app.owner_id);removed.images++;}
+     catch(error){return send(res,error.status||502,{error:'تم حذف ملفات APK لكن بقيت صورة لم تُحذف: '+error.message,removed,total:(versions||[]).length,status:'deleting'});}
     }
     const {error}=await client.from('nexora_apps').update({is_published:false,status:'deleted',updated_at:new Date().toISOString()}).eq('id',id);
     if(error)throw error;
@@ -730,7 +762,15 @@ module.exports=async function(req,res){
   if(a==='user_status'){requirePermission(p,'users');if(b.id===p.id)return send(res,400,{error:'لا يمكن إيقاف حسابك'});const {error}=await client.from('nexora_profiles').update({status:b.status==='banned'?'banned':'active'}).eq('id',b.id);if(error)throw error;return send(res,200,{ok:true});}
   if(a==='save_setting'){requirePermission(p,'settings');const {error}=await client.from('nexora_settings').upsert({key:clean(b.key),value:b.value,updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;await audit(p,'save_setting',b.key);return send(res,200,{ok:true});}
   if(a==='category'){requirePermission(p,'categories');if(b.remove){const {error}=await client.from('nexora_categories').update({active:false}).eq('id',b.id);if(error)throw error;}else{const name=clean(b.name),id=clean(b.id)||name.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'-').slice(0,40);const {error}=await client.from('nexora_categories').upsert({id,name,icon:clean(b.icon)||'✦',sort_order:Number(b.sort_order)||0,active:true},{onConflict:'id'});if(error)throw error;}return send(res,200,{ok:true});}
-  if(a==='screenshots'){const app=await ownApp(b.id);const keys=(Array.isArray(b.keys)?b.keys:[]).slice(0,6);if(keys.some(k=>!ownedImageKey(k,p.id)))return send(res,400,{error:'مفتاح صورة غير صالح أو لا يخص حسابك'});const {error}=await client.from('nexora_apps').update({screenshots:keys}).eq('id',app.id);if(error)throw error;return send(res,200,{ok:true});}
+  if(a==='screenshots'){
+   const app=await ownApp(b.id),keys=[...new Set((Array.isArray(b.keys)?b.keys:[]).slice(0,6))];
+   if(keys.some(k=>!ownedImageKey(k,p.id)))return send(res,400,{error:'مفتاح صورة غير صالح أو لا يخص حسابك'});
+   const old=Array.isArray(app.screenshots)?app.screenshots:[];
+   const {error}=await client.from('nexora_apps').update({screenshots:keys}).eq('id',app.id);if(error)throw error;
+   let cleaned=0;
+   for(const key of old){if(keys.includes(key)||!ownedImageKey(key,p.id)||/^images\/[a-zA-Z0-9._-]+$/.test(key))continue;try{await deleteStoredImage(key,p.id);cleaned++;}catch(e){console.error('old screenshot cleanup pending',e.message);}}
+   return send(res,200,{ok:true,old_images_removed:cleaned});
+  }
   if(a==='logo'){requirePermission(p,'settings');const {error}=await client.from('nexora_settings').upsert({key:'logo_key',value:b.key},{onConflict:'key'});if(error)throw error;return send(res,200,{ok:true});}
   if(a==='set_role'){if(p.role!=='super_admin')return send(res,403,{error:'للمالك فقط'});const roles=['user','developer','moderator','admin'];if(!roles.includes(b.role)||b.id===p.id)return send(res,400,{error:'دور غير صالح'});const allowed=['apps','users','reports','categories','settings','storage','audit'];const permissions=(Array.isArray(b.permissions)?b.permissions:String(b.permissions||'').split(',')).map(clean).filter(x=>allowed.includes(x));const {error}=await client.from('nexora_profiles').update({role:b.role,permissions}).eq('id',b.id);if(error)throw error;await audit(p,'set_role',b.id,{role:b.role,permissions});return send(res,200,{ok:true});}
   if(a==='decide'){requirePermission(p,'reports');const {data:r,error}=await client.from('nexora_reports').select('app_id').eq('id',b.id).single();if(error)throw error;if(b.unpublish)await client.from('nexora_apps').update({is_published:false,status:'suspended'}).eq('id',r.app_id);const {error:ue}=await client.from('nexora_reports').update({decision:b.unpublish?'removed':'rejected',status:b.unpublish?'resolved':'dismissed',decided_by:p.id}).eq('id',b.id);if(ue)throw ue;return send(res,200,{ok:true});}
