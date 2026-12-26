@@ -922,10 +922,10 @@ body .admin-nav button:not(.active){background:transparent!important}
 <header><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 29</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main>
-<small id="app-version" class="app-version" dir="rtl">إصدار المتجر 32</small><footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
+<small id="app-version" class="app-version" dir="rtl">إصدار المتجر 33</small><footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
 <script>
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
-const APP_VERSION = '32';
+const APP_VERSION = '33';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
 const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
 let sb, me, cats, settings = {}, deferredInstallPrompt = null, initialHomeAppsCache = null;
@@ -2000,12 +2000,6 @@ extend('dev', async () => {
 });
 
 if ('serviceWorker' in navigator) {
-  let reloadingForWorker = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloadingForWorker) return;
-    reloadingForWorker = true;
-    location.reload();
-  });
   window.addEventListener('load', async () => {
     try {
       const script = new URL('./sw.js', location.href);
