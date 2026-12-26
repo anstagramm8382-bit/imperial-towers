@@ -368,11 +368,12 @@ module.exports=async function(req,res){
    const now=Date.now(),weekStart=new Date(now-7*86400000).toISOString(),monthStart=new Date(now-30*86400000).toISOString();
    const totals=new Map(ids.map(id=>[id,{total:0,week:0,month:0,views:0,ratings:0,sum:0}]));
    if(ids.length){
-    const {data:events,error:eventError}=await client.from('nexora_download_events').select('app_id,created_at').in('app_id',ids).gte('created_at',monthStart).limit(10000);
+    const {data:events,error:eventError}=await client.from('nexora_download_events').select('app_id,created_at').in('app_id',ids).limit(10000);
     if(eventError)throw eventError;
     for(const event of events||[]){
      const row=totals.get(event.app_id);if(!row)continue;
-     row.total++;row.month++;
+     row.total++;
+     if(event.created_at>=monthStart)row.month++;
      if(event.created_at>=weekStart)row.week++;
     }
     const {data:reviews,error:reviewError}=await client.from('nexora_reviews').select('app_id,rating').in('app_id',ids).limit(10000);
