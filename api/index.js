@@ -93,6 +93,29 @@ function presign({method,host,path,accessKey,secret,region='auto',expires=3600,h
  return 'https://'+host+uri+'?'+qs+'&X-Amz-Signature='+signature;
 }
 const r2Url=(method,key,extra={})=>presign({method,host:process.env.R2_ACCOUNT_ID+'.r2.cloudflarestorage.com',path:'/'+process.env.R2_BUCKET+'/'+key.slice(3),accessKey:process.env.R2_ACCESS_KEY_ID,secret:process.env.R2_SECRET_ACCESS_KEY,region:'auto',expires:3600,...extra});
+const R2_SHARED_LIMIT_BYTES=10*1024*1024*1024;
+const xmlValue=(xml,tag)=>{const m=xml.match(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>'));return m?m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'"):'';};
+async function r2StorageStats(){
+ if(!r2Ready())throw Object.assign(Error('تخزين R2 غير مهيأ؛ لا يمكن التحقق من الحصة المشتركة'),{status:503});
+ let bytes=0,count=0,token='',pages=0;
+ do{
+  const query={'list-type':'2',...(token?{'continuation-token':token}:{})};
+  const url=presign({method:'GET',host:process.env.R2_ACCOUNT_ID+'.r2.cloudflarestorage.com',path:'/'+process.env.R2_BUCKET,accessKey:process.env.R2_ACCESS_KEY_ID,secret:process.env.R2_SECRET_ACCESS_KEY,region:'auto',expires:60,query});
+  const response=await fetch(url);
+  if(!response.ok)throw Object.assign(Error('تعذر قراءة إحصائيات تخزين R2 ('+response.status+')'),{status:503});
+  const xml=await response.text();
+  for(const match of xml.matchAll(/<Contents>([\\s\\S]*?)<\\/Contents>/g)){
+   const size=Number(xmlValue(match[1],'Size'));
+   if(Number.isFinite(size)&&size>=0){bytes+=size;count++;}
+  }
+  if(!/<IsTruncated>true<\\/IsTruncated>/.test(xml)){token='';break;}
+  token=xmlValue(xml,'NextContinuationToken');
+  if(!token)throw Object.assign(Error('تعذر إكمال قراءة ملفات R2'),{status:503});
+  pages++;
+  if(pages>10000)throw Object.assign(Error('تجاوز فحص التخزين الحد الآمن للصفحات'),{status:503});
+ }while(token);
+ return {bytes,count,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:Math.max(0,R2_SHARED_LIMIT_BYTES-bytes),percent:Math.min(100,bytes/R2_SHARED_LIMIT_BYTES*100),full:bytes>=R2_SHARED_LIMIT_BYTES};
+}
 const ownedApkKey=(key,userId)=>{
  if(typeof key!=='string'||key.includes('..'))return false;
  if(/^r2:apks\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(key))return key.startsWith('r2:apks/'+userId+'/');
@@ -539,6 +562,8 @@ module.exports=async function(req,res){
     if(r2Ready()){
      const size=Number(b.size);
      if(!Number.isInteger(size)||size<100||size>500*1024*1024)return send(res,400,{error:'حجم APK غير صالح (الحد الأقصى 500 ميغابايت)'});
+     const storageStats=await r2StorageStats();
+     if(storageStats.bytes+size>R2_SHARED_LIMIT_BYTES)return send(res,507,{error:'امتلأت المساحة المشتركة للعراق ستور (10GB). لا تتوفر مساحة كافية لهذا الملف.',usedBytes:storageStats.bytes,limitBytes:R2_SHARED_LIMIT_BYTES,remainingBytes:storageStats.remainingBytes});
      const key='r2:apks/'+p.id+'/'+crypto.randomUUID()+'.apk';
      const put=r2Url('PUT',key,{headers:{'content-length':String(size),'content-type':'application/vnd.android.package-archive','if-none-match':'*'}});
      return send(res,200,{key,put});
@@ -663,7 +688,9 @@ module.exports=async function(req,res){
     if(page.error)throw page.error;
     objects.push(...(page.data||[]).filter(x=>x.id));
    }
-   return send(res,200,{count:objects.length,bytes:objects.reduce((n,x)=>n+Number(x.metadata?.size||0),0),maxFileSize:52428800,bucket:STORAGE_BUCKET,orphans:'غير محسوب'});
+   const supabaseBytes=objects.reduce((n,x)=>n+Number(x.metadata?.size||0),0);
+   const r2=await r2StorageStats();
+   return send(res,200,{count:objects.length,bytes:supabaseBytes,maxFileSize:52428800,bucket:STORAGE_BUCKET,orphans:'غير محسوب',shared:{provider:'Cloudflare R2',bucket:process.env.R2_BUCKET,usedBytes:r2.bytes,files:r2.count,limitBytes:r2.limitBytes,remainingBytes:r2.remainingBytes,percent:r2.percent,full:r2.full},supabase:{files:objects.length,bytes:supabaseBytes,scope:'مخزن منفصل؛ غير داخل حصة R2 المشتركة'}});
   }
   if(a==='review_report'){
    const reviewId=clean(b.id),reason=clean(b.reason);
