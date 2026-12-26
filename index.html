@@ -1411,7 +1411,7 @@ const pages = {
         const items=await q(sb.from('nexora_apps').select('*').order('created_at',{ascending:false}).limit(200));if(sequence!==showSequence)return;
         const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase()))){
           const deleted=a.status==='deleted',suspended=a.status==='suspended';
-          const card=(label,kind,fn,disabled=false)=>{const b=btn(label,fn);b.classList.add('app-action-card',kind);b.disabled=disabled;return b;};
+          const card=(label,kind,fn,disabled=false)=>{if(typeof kind==='function'){disabled=!!fn;fn=kind;kind='';}const b=btn(label,fn);b.classList.add('app-action-card');if(typeof kind==='string'&&kind.trim())b.classList.add(kind.trim());b.disabled=disabled;return b;};
           const actions=deleted?[
             card('⛔ محذوف من المتجر','app-action-deleted',async()=>{},true),
             card('🧹 حذف الملفات المتبقية','app-action-delete',async()=>{if(!confirm('حذف ملفات APK المتبقية لهذا التطبيق نهائياً من جميع المخازن؟'))return;const result=await api('admin_app_action',{id:a.id,action:'delete'});initialHomeAppsCache=null;alert('اكتملت معالجة ملفات الإصدارات: '+(result.total||0));await show(current);}),
