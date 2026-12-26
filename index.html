@@ -1419,7 +1419,7 @@ const pages = {
             card(a.is_published?'إيقاف النشر':'نشر', 'app-action-publish',async()=>{await api('flags',{id:a.id,is_published:!a.is_published});await show(current);}),
             card(a.is_featured?'إلغاء التمييز':'تمييز','app-action-featured',async()=>{await api('flags',{id:a.id,is_featured:!a.is_featured});await show(current);}),
             card(suspended?'معطّل مؤقتاً':'⏸ تعطيل مؤقتاً','app-action-suspend',async()=>{if(suspended||!confirm('تعطيل التطبيق مؤقتاً وإخفاؤه من المتجر؟'))return;await api('admin_app_action',{id:a.id,action:'suspend'});await show(current);},suspended),
-            card('🗑 حذف التطبيق وملفاته','app-action-delete',async()=>{if(!confirm('حذف التطبيق نهائياً؟ سيتم إخفاؤه وحذف جميع ملفات APK الخاصة بإصداراته من التخزين.'))return;const result=await api('admin_app_action',{id:a.id,action:'delete'});alert('تم حذف التطبيق وملفات APK: '+(result.total||0)+' ملف');await show(current);}),
+            card('🗑 حذف التطبيق وملفاته','app-action-delete',async()=>{if(!confirm('حذف التطبيق نهائياً؟ سيتم إخفاؤه وحذف جميع ملفات APK الخاصة بإصداراته من التخزين.'))return;const result=await api('admin_app_action',{id:a.id,action:'delete'});initialHomeAppsCache=null;alert('تم حذف التطبيق وملفات APK: '+(result.total||0)+' ملف');await show(current);}),
             card('✉ مراسلة المطور','app-action-message',async()=>{const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}})
           ];
           const status=deleted?'محذوف':a.is_published?'منشور':suspended?'معطّل مؤقتاً':a.status==='rejected'?'مرفوض':'متوقف';
@@ -1808,6 +1808,7 @@ $('#find').oninput = e => { clearTimeout(findTimer); const text = e.target.value
 pages.app = async id => {
   turn++;
   const a = await q(sb.from('nexora_apps').select(APPS).eq('id', id).single());
+  if(!a.is_published||a.status==='deleted'){view.innerHTML='<section class="card"><h2>هذا التطبيق غير متاح</h2><p>تم حذف التطبيق أو إيقاف نشره من المتجر.</p><a href="#home">العودة إلى المتجر</a></section>';return;}
   const v = latest(a);
   const list = (await api('review_list',{app_id:id})).rows || [];
   const category = cats.find(c => String(c.id) === String(a.category_id));
