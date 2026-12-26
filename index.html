@@ -1313,7 +1313,7 @@ const pages = {
         const draw=()=>{list.innerHTML='';for(const a of items.filter(x=>(x.name+' '+(x.developer_name||'')).toLowerCase().includes(search.value.toLowerCase())))row(list,a.name,`المطور: ${a.developer_name||'—'} · التحميلات: ${a.download_count||0}`,[
           act(a.is_published?'إيقاف النشر':'نشر','flags',{id:a.id,is_published:!a.is_published},'muted'),
           act(a.is_featured?'إلغاء التمييز':'تمييز','flags',{id:a.id,is_featured:!a.is_featured}),
-          act('إيقاف نهائياً','delete_app',{id:a.id},'danger')
+          btn('إجراءات التطبيق',async()=>{const choice=prompt('إدارة التطبيق: اكتب رقم الخيار\\n1 - تعطيل مؤقتاً\\n2 - حذف التطبيق\\n3 - إرسال رسالة للمطور');if(!choice)return;if(choice.trim()==='1'){if(confirm('تعطيل التطبيق مؤقتاً وإخفاؤه من المتجر؟')){await api('admin_app_action',{id:a.id,action:'suspend'});await show(current);}}else if(choice.trim()==='2'){if(confirm('حذف التطبيق من المتجر؟ سيتم إخفاؤه ولن يُحذف ملف APK من التخزين.')){await api('admin_app_action',{id:a.id,action:'delete'});await show(current);}}else if(choice.trim()==='3'){const f=await ask('إرسال رسالة إلى المطور',[['message','نص الرسالة','']]);if(f?.message?.trim()){await api('admin_app_action',{id:a.id,action:'message',message:f.message});alert('تم إرسال الرسالة إلى المطور');await show(current);}}else alert('اختيار غير صحيح');})
         ],a.is_published?'منشور':'متوقف');empty(list);};
         search.oninput=draw;draw();return;
       }
