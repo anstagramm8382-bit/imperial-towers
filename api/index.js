@@ -298,6 +298,48 @@ module.exports=async function(req,res){
    return send(res,200,result);
   }
   const who=await actor(req),p=who?.profile;if(!p||p.status==='banned')return send(res,401,{error:'سجّل الدخول أولاً'});
+  if(a==='web_build'){
+   if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'تحويل المواقع إلى APK متاح للمطورين فقط'});
+   let source;
+   try{source=new URL(clean(b.url));}catch{return send(res,400,{error:'رابط ملف ZIP غير صالح'});}
+   if(source.protocol!=='https:'||!source.hostname.endsWith('.public.blob.vercel-storage.com')||!source.pathname.startsWith('/web/'+p.id+'/')||!source.pathname.toLowerCase().endsWith('.zip'))return send(res,400,{error:'ملف ZIP يجب أن يكون مرفوعاً من حسابك عبر صفحة البناء'});
+   const appName=clean(b.name),packageName=clean(b.package);
+   if(appName.length<2||appName.length>80)return send(res,400,{error:'اسم التطبيق يجب أن يكون بين حرفين و80 حرفاً'});
+   if(!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*){1,5}$/.test(packageName))return send(res,400,{error:'اسم الحزمة غير صالح، مثال: com.example.myapp'});
+   const token=await githubTokenFor(p,client);
+   const linked=await githubRepositoriesFor(p,client);
+   const selected=linked.repositories.find(r=>r.id===Number(linked.selected?.id)&&r.full_name===linked.selected?.full_name);
+   if(!selected)return send(res,409,{error:'اختر مستودع GitHub من صفحة الربط أولاً'});
+   const [owner,repoName]=selected.full_name.split('/');
+   const workflows=await githubRequest('/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repoName)+'/actions/workflows?per_page=100',token);
+   const candidates=(workflows.workflows||[]).filter(w=>w.state==='active'&&/\.(yml|yaml)$/i.test(w.path||''));
+   let chosen=null,inputs=null;
+   for(const workflow of candidates){
+    const filePath=String(workflow.path||'').split('/').map(encodeURIComponent).join('/');
+    let file;
+    try{file=await githubRequest('/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repoName)+'/contents/'+filePath+'?ref='+encodeURIComponent(selected.default_branch||'main'),token);}catch{continue;}
+    if(!file.content||file.encoding!=='base64')continue;
+    const yaml=Buffer.from(file.content.replace(/\s/g,''),'base64').toString('utf8');
+    const dispatchAt=yaml.indexOf('workflow_dispatch:');
+    if(dispatchAt<0)continue;
+    const dispatchBlock=yaml.slice(dispatchAt,dispatchAt+6000);
+    const hasInput=key=>new RegExp('^\\s{6}'+key+':\\s*','m').test(dispatchBlock);
+    const urlKey=['url','source_url','zip_url'].find(hasInput);
+    const nameKey=['name','app_name'].find(hasInput);
+    const packageKey=['package','package_name','application_id'].find(hasInput);
+    if(urlKey&&nameKey&&packageKey){chosen=workflow;inputs={[urlKey]:source.href,[nameKey]:appName,[packageKey]:packageName};break;}
+   }
+   if(!chosen)return send(res,409,{error:'المستودع المحدد لا يحتوي سير عمل GitHub Actions يدعم workflow_dispatch ومدخلات رابط ZIP واسم التطبيق واسم الحزمة. أضف سير عمل البناء أولاً أو اختر مستودعاً مجهزاً.'});
+   try{
+    await githubRequest('/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repoName)+'/actions/workflows/'+chosen.id+'/dispatches',token,{method:'POST',body:{ref:selected.default_branch||'main',inputs}});
+   }catch(error){
+    if(error.status===403)return send(res,403,{error:'توكن GitHub لا يملك صلاحية Actions: write لتشغيل البناء. أضف صلاحية Actions ثم أعد ربط التوكن.'});
+    throw error;
+   }
+   const workflowUrl='https://github.com/'+selected.full_name+'/actions/workflows/'+String(chosen.path).split('/').map(encodeURIComponent).join('/');
+   await audit(p,'start_web_build',selected.full_name,{workflow_id:chosen.id,workflow_path:chosen.path,package:packageName});
+   return send(res,200,{ok:true,url:workflowUrl,workflow:chosen.name,repository:selected.full_name});
+  }
   const ownApp=async id=>{const {data,error}=await client.from('nexora_apps').select('*').eq('id',id).maybeSingle();if(error)throw error;if(!data||(data.owner_id!==p.id&&!can(p,'apps')))throw Object.assign(Error('التطبيق غير موجود أو غير مصرح'),{status:404});return data;};
   if(a==='bootstrap'){
    const avatarKey=clean(who.user.user_metadata?.avatar_key);
