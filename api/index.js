@@ -160,7 +160,7 @@ async function deleteStoredApk(key,ownerId){
   if(!response.ok&&response.status!==404)throw Object.assign(Error('فشل حذف ملف APK من R2 ('+response.status+')'),{status:502});
   return 'r2';
  }
- if(/^apps\\/[0-9a-f-]{36}\\/[0-9a-f-]{36}\\.apk$/i.test(key)){
+ if(/^apps\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.apk$/i.test(key)){
   const {error}=await setup().storage.from(STORAGE_BUCKET).remove([key]);
   if(error)throw error;
   return 'supabase';
