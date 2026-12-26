@@ -327,6 +327,21 @@ module.exports=async function(req,res){
    await audit(p,'update_profile_avatar',p.id,{avatar_key:key});
    return send(res,200,{ok:true,avatar_key:key,avatar_url:avatarUrl});
   }
+  if(a==='view'){
+   const appId=clean(b.app_id);
+   if(!/^[0-9a-f-]{36}$/i.test(appId))return send(res,400,{error:'معرّف التطبيق غير صالح'});
+   const {data:app,error:appError}=await client.from('nexora_apps').select('id,owner_id,is_published').eq('id',appId).maybeSingle();
+   if(appError)throw appError;
+   if(!app||(!app.is_published&&app.owner_id!==p.id&&!can(p,'apps')))return send(res,404,{error:'التطبيق غير موجود'});
+   const since=new Date(Date.now()-24*60*60*1000).toISOString();
+   const {data:recent,error:recentError}=await client.from('nexora_audit_log').select('id').eq('actor_id',p.id).eq('action','view_app').eq('target',appId).gte('at',since).limit(1);
+   if(recentError)throw recentError;
+   if(!recent?.length){
+    const {error:insertError}=await client.from('nexora_audit_log').insert({actor_id:p.id,actor_name:p.display_name||'',action:'view_app',target:appId,changes:{}});
+    if(insertError)throw insertError;
+   }
+   return send(res,200,{ok:true,recorded:!recent?.length});
+  }
   if(a==='developer'){
    const developerId=clean(b.id);
    if(!/^[0-9a-f-]{36}$/i.test(developerId))return send(res,400,{error:'معرّف المطور غير صالح'});
@@ -400,6 +415,11 @@ module.exports=async function(req,res){
      row.total++;
      if(event.created_at>=monthStart)row.month++;
      if(event.created_at>=weekStart)row.week++;
+    }
+    const {data:viewEvents,error:viewError}=await client.from('nexora_audit_log').select('target').eq('action','view_app').in('target',ids).limit(10000);
+    if(viewError)throw viewError;
+    for(const event of viewEvents||[]){
+     const row=totals.get(event.target);if(row)row.views++;
     }
     const {data:reviews,error:reviewError}=await client.from('nexora_reviews').select('app_id,rating').in('app_id',ids).limit(10000);
     if(reviewError)throw reviewError;
