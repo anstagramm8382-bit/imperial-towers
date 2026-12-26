@@ -657,10 +657,11 @@ module.exports=async function(req,res){
    requirePermission(p,'apps');
    const id=clean(b.id),action=clean(b.action);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:'معرّف التطبيق غير صالح'});
-   const {data:app,error:appError}=await client.from('nexora_apps').select('id,name,owner_id').eq('id',id).maybeSingle();
+   const {data:app,error:appError}=await client.from('nexora_apps').select('id,name,owner_id,status').eq('id',id).maybeSingle();
    if(appError)throw appError;
    if(!app)return send(res,404,{error:'التطبيق غير موجود'});
    if(action==='suspend'||action==='delete'){
+    if(action==='suspend'&&app.status==='deleted')return send(res,409,{error:'لا يمكن تعطيل تطبيق محذوف من المتجر'});
     const status=action==='suspend'?'suspended':'deleted';
     const {error}=await client.from('nexora_apps').update({is_published:false,status,updated_at:new Date().toISOString()}).eq('id',id);
     if(error)throw error;
@@ -680,7 +681,22 @@ module.exports=async function(req,res){
   if(a==='delete_app'){const app=await ownApp(b.id);const {error}=await client.from('nexora_apps').update({is_published:false,status:'suspended',updated_at:new Date().toISOString()}).eq('id',app.id);if(error)throw error;await audit(p,'suspend_app',app.id);return send(res,200,{ok:true,soft_deleted:true});}
   if(a==='review_file'){requirePermission(p,'apps');const {data:v,error}=await client.from('nexora_app_versions').select('object_key').eq('id',b.id).single();if(error)throw error;return send(res,200,{url:/^https:\/\//i.test(v.object_key)?v.object_key:await fileUrl(v.object_key)});}
   if(a==='review'){requirePermission(p,'apps');const status=b.approve?'approved':'rejected';const {data:v,error}=await client.from('nexora_app_versions').update({status,review_note:clean(b.note),reviewed_by:p.id,reviewed_at:new Date().toISOString()}).eq('id',b.id).select('app_id').single();if(error)throw error;const {error:ae}=await client.from('nexora_apps').update({is_published:!!b.approve,status:b.approve?'published':'rejected'}).eq('id',v.app_id);if(ae)throw ae;await audit(p,'review_version',b.id,{status});return send(res,200,{ok:true});}
-  if(a==='flags'){requirePermission(p,'apps');const patch={};if(typeof b.is_published==='boolean'){patch.is_published=b.is_published;patch.status=b.is_published?'published':'suspended';}if(typeof b.is_featured==='boolean')patch.is_featured=b.is_featured;const {error}=await client.from('nexora_apps').update(patch).eq('id',b.id);if(error)throw error;return send(res,200,{ok:true});}
+  if(a==='flags'){
+   requirePermission(p,'apps');
+   const id=clean(b.id);
+   if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:'معرّف التطبيق غير صالح'});
+   const {data:existing,error:lookupError}=await client.from('nexora_apps').select('id,status').eq('id',id).maybeSingle();
+   if(lookupError)throw lookupError;
+   if(!existing)return send(res,404,{error:'التطبيق غير موجود'});
+   if(existing.status==='deleted')return send(res,409,{error:'هذا التطبيق محذوف ولا يمكن إعادة نشره أو تمييزه'});
+   const patch={};
+   if(typeof b.is_published==='boolean'){patch.is_published=b.is_published;patch.status=b.is_published?'published':'suspended';}
+   if(typeof b.is_featured==='boolean')patch.is_featured=b.is_featured;
+   const {error}=await client.from('nexora_apps').update(patch).eq('id',id);
+   if(error)throw error;
+   await audit(p,'admin_app_flags',id,patch);
+   return send(res,200,{ok:true});
+  }
   if(a==='user_status'){requirePermission(p,'users');if(b.id===p.id)return send(res,400,{error:'لا يمكن إيقاف حسابك'});const {error}=await client.from('nexora_profiles').update({status:b.status==='banned'?'banned':'active'}).eq('id',b.id);if(error)throw error;return send(res,200,{ok:true});}
   if(a==='save_setting'){requirePermission(p,'settings');const {error}=await client.from('nexora_settings').upsert({key:clean(b.key),value:b.value,updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;await audit(p,'save_setting',b.key);return send(res,200,{ok:true});}
   if(a==='category'){requirePermission(p,'categories');if(b.remove){const {error}=await client.from('nexora_categories').update({active:false}).eq('id',b.id);if(error)throw error;}else{const name=clean(b.name),id=clean(b.id)||name.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'-').slice(0,40);const {error}=await client.from('nexora_categories').upsert({id,name,icon:clean(b.icon)||'✦',sort_order:Number(b.sort_order)||0,active:true},{onConflict:'id'});if(error)throw error;}return send(res,200,{ok:true});}
