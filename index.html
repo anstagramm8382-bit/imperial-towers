@@ -25,7 +25,32 @@ dialog{background:var(--s);color:var(--t);border:1px solid var(--l);border-radiu
 main,footer{width:100%;max-width:1100px}img{max-width:100%}
 .apps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.apps .tile{flex-direction:column;align-items:center;text-align:center}.apps .tile>span{width:100%}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px;margin-bottom:14px;border-radius:20px;border:1px solid #1e4a99;background:linear-gradient(120deg,#06102a,#0a3f9e)}.banner img{width:clamp(80px,28vw,170px)}
-.startup-screen{width:min(100% - 36px,420px);min-height:260px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#eaf4ff}.startup-screen strong{font:800 22px/1.3 system-ui;letter-spacing:3px}.startup-screen small{color:#91a9c8;font-size:13px}.startup-orbit{width:74px;height:74px;position:relative;display:grid;place-items:center;margin-bottom:8px}.startup-orbit:before,.startup-orbit:after{content:"";position:absolute;inset:4px;border:2px solid #168cff55;border-radius:50%;animation:store-pulse 1.8s ease-out infinite}.startup-orbit:after{animation-delay:.9s}.startup-orbit span{position:absolute;width:9px;height:9px;border-radius:50%;background:#25baff;box-shadow:0 0 18px #25baff;animation:store-orbit 1.5s linear infinite}.startup-orbit span:nth-child(2){animation-delay:-.5s}.startup-orbit span:nth-child(3){animation-delay:-1s}@keyframes store-pulse{0%{transform:scale(.55);opacity:.8}100%{transform:scale(1.35);opacity:0}}@keyframes store-orbit{from{transform:rotate(0deg) translateX(29px)}to{transform:rotate(360deg) translateX(29px)}}.login{width:min(100% - 28px,460px);margin:clamp(28px,7vh,76px) auto 36px;text-align:right;position:relative;isolation:isolate}
+/* IRAQ STORE cinematic startup experience */
+.startup-screen{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:calc(100svh - 36px);margin:0 auto;padding:34px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#f4f8ff;text-align:center;background:radial-gradient(ellipse at 50% 42%,#0b3260 0%,#08172c 34%,#060b16 72%);border:1px solid #173a60;border-radius:28px;box-shadow:inset 0 0 90px #087bdb12,0 28px 90px #0008}
+.startup-screen:before{content:"";position:absolute;inset:-45%;z-index:-1;background:conic-gradient(from 0deg,transparent 0 35%,#168cff0b 43%,transparent 52% 75%,#31d5ff0a 82%,transparent 90%);animation:startup-nebula 18s linear infinite}
+.startup-screen:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.25;background-image:radial-gradient(#b9e8ff 1px,transparent 1.5px),radial-gradient(#42baff 1px,transparent 1.5px);background-size:71px 71px,113px 113px;background-position:0 0,32px 45px;mask-image:radial-gradient(ellipse at center,#000,transparent 75%)}
+.startup-scene{position:relative;width:min(74vw,270px);aspect-ratio:1;display:grid;place-items:center;margin-bottom:30px;perspective:800px;filter:drop-shadow(0 20px 38px #007bff35)}
+.startup-core{position:relative;z-index:3;width:38%;aspect-ratio:1;display:grid;place-items:center;border:1px solid #8edbff88;border-radius:29%;background:linear-gradient(145deg,#102c4d,#071426 72%);box-shadow:0 0 0 8px #168cff0c,0 0 36px #168cff77,inset 0 0 24px #21baff22;animation:startup-core 3s ease-in-out infinite}
+.startup-core img{width:76%;height:76%;object-fit:contain;filter:drop-shadow(0 0 15px #29bfffaa)}
+.startup-ring{position:absolute;inset:9%;border:1px solid #39bfff88;border-radius:50%;box-shadow:0 0 18px #168cff2a,inset 0 0 18px #168cff1a;transform:rotateX(68deg) rotateZ(-24deg);animation:startup-ring-one 5s linear infinite}
+.startup-ring:nth-child(2){inset:2%;border-color:#d7b46a99;transform:rotateX(72deg) rotateZ(38deg);animation:startup-ring-two 7s linear infinite}
+.startup-ring:nth-child(3){inset:17%;border-style:dashed;border-color:#5ce4ff99;transform:rotateY(68deg) rotateZ(12deg);animation:startup-ring-three 4s linear infinite}
+.startup-ring:after{content:"";position:absolute;top:8%;left:12%;width:9px;height:9px;border-radius:50%;background:#7ce8ff;box-shadow:0 0 18px 5px #19baff}
+.startup-orbit{position:absolute;inset:0;border:1px solid #ffffff12;border-radius:50%;animation:startup-orbit 12s linear infinite}
+.startup-orbit:before,.startup-orbit:after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#d7b46a;box-shadow:0 0 14px 3px #d7b46a;top:13%;left:20%}
+.startup-orbit:after{top:auto;left:auto;right:12%;bottom:23%;width:4px;height:4px;background:#4bdcff;box-shadow:0 0 14px 3px #4bdcff}
+.startup-kicker{margin:0 0 9px;color:#75cfff;font-size:10px;font-weight:900;letter-spacing:5px;direction:ltr;text-shadow:0 0 16px #168cff88}
+.startup-screen strong{font:900 clamp(26px,7vw,38px)/1.2 system-ui,sans-serif;letter-spacing:2px;direction:ltr;background:linear-gradient(100deg,#fff 10%,#9ce8ff 48%,#d7b46a 80%,#fff);background-size:220% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:startup-shine 3s linear infinite}
+.startup-screen .startup-arabic{margin-top:10px;color:#dcecff;font-size:19px;font-weight:800;letter-spacing:.2px}
+.startup-screen .startup-tagline{margin-top:5px;color:#819bb9;font-size:12px}
+.startup-loading{display:flex;align-items:center;gap:9px;margin-top:34px;color:#a9c9e8;font-size:12px}
+.startup-loading i{width:6px;height:6px;border-radius:50%;background:#4dd8ff;box-shadow:0 0 12px #4dd8ff;animation:startup-dot 1s ease-in-out infinite}
+.startup-loading i:nth-child(2){animation-delay:.16s}.startup-loading i:nth-child(3){animation-delay:.32s}
+.startup-track{position:relative;overflow:hidden;width:min(210px,65vw);height:3px;margin-top:15px;border-radius:9px;background:#173451}
+.startup-track:after{content:"";position:absolute;inset:0;width:42%;border-radius:9px;background:linear-gradient(90deg,transparent,#3ad6ff,#d7b46a,transparent);box-shadow:0 0 15px #22baff;animation:startup-progress 1.5s ease-in-out infinite}
+.startup-foot{margin-top:28px;color:#536d8d;font-size:9px;letter-spacing:2px;direction:ltr}
+@keyframes startup-nebula{to{transform:rotate(360deg)}}@keyframes startup-core{0%,100%{transform:translateY(0) scale(1);box-shadow:0 0 0 8px #168cff0c,0 0 36px #168cff77,inset 0 0 24px #21baff22}50%{transform:translateY(-5px) scale(1.045);box-shadow:0 0 0 14px #168cff0a,0 0 58px #168cffaa,inset 0 0 30px #21baff33}}@keyframes startup-ring-one{to{transform:rotateX(68deg) rotateZ(336deg)}}@keyframes startup-ring-two{to{transform:rotateX(72deg) rotateZ(398deg)}}@keyframes startup-ring-three{to{transform:rotateY(68deg) rotateZ(372deg)}}@keyframes startup-orbit{to{transform:rotate(360deg)}}@keyframes startup-shine{to{background-position:220% center}}@keyframes startup-dot{0%,80%,100%{opacity:.25;transform:scale(.7)}40%{opacity:1;transform:scale(1.2)}}@keyframes startup-progress{0%{transform:translateX(160%)}100%{transform:translateX(-260%)}}
+@media(prefers-reduced-motion:reduce){.startup-screen:before,.startup-core,.startup-ring,.startup-orbit,.startup-screen strong,.startup-loading i,.startup-track:after{animation:none!important}}to{transform:rotate(360deg) translateX(29px)}}.login{width:min(100% - 28px,460px);margin:clamp(28px,7vh,76px) auto 36px;text-align:right;position:relative;isolation:isolate}
 .auth-shell{position:relative;overflow:hidden;padding:30px clamp(20px,5vw,38px);border:1px solid #263c61;border-radius:30px;background:radial-gradient(ellipse at 85% 0%,#123d73 0,transparent 46%),linear-gradient(155deg,#111e36 0%,#091326 68%,#08101f 100%);box-shadow:0 24px 80px #0008}
 .auth-shell:before{content:"";position:absolute;width:210px;height:210px;border:1px solid #168cff35;border-radius:50%;top:-130px;left:-70px;box-shadow:0 0 0 24px #168cff0a,0 0 0 48px #168cff08;pointer-events:none}
 .auth-brand{display:flex;align-items:center;gap:14px;margin-bottom:25px;position:relative}
@@ -943,7 +968,7 @@ body .admin-nav button:not(.active){background:transparent!important}
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
 <script>
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
-const APP_VERSION = '37';
+const APP_VERSION = '38';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
 const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
 let sb, me, cats, settings = {}, deferredInstallPrompt = null, initialHomeAppsCache = null;
@@ -1682,7 +1707,7 @@ async function start() {
   // Fail closed: hide all storefront navigation before any network request.
   document.body.classList.add('out');
   document.documentElement.classList.remove('booting');
-  view.innerHTML = '<section class="startup-screen" role="status" aria-label="IRAQ STORE"><div class="startup-orbit"><span></span><span></span><span></span></div><strong>IRAQ STORE</strong><small>العراق ستور</small></section>';
+  view.innerHTML = '<section class="startup-screen" role="status" aria-label="جارٍ تشغيل العراق ستور"><div class="startup-scene" aria-hidden="true"><div class="startup-ring"></div><div class="startup-ring"></div><div class="startup-ring"></div><div class="startup-orbit"></div><div class="startup-core"><img src="./icons/icon.svg" alt=""></div></div><small class="startup-kicker">THE NEXT STORE EXPERIENCE</small><strong>IRAQ STORE</strong><div class="startup-arabic">العراق ستور</div><div class="startup-tagline">كل تطبيقاتك… في مكان واحد</div><div class="startup-loading"><i></i><i></i><i></i><span>جارٍ تجهيز تجربتك</span></div><div class="startup-track" aria-hidden="true"></div><small class="startup-foot">SECURE • FAST • SMART</small></section>';
 
   const configResponse = await fetch(API_BASE + '/api?a=config');
   if (!configResponse.ok) throw new Error('تعذر الاتصال بإعدادات المتجر');
