@@ -148,7 +148,7 @@ function normalizeApkAppName(value){
   return '';
  }
  if(typeof value!=='string')return '';
- const name=value.replace(/\\u0000/g,'').replace(/\\s+/g,' ').trim();
+ const name=value.replace(/\u0000/g,'').replace(/\s+/g,' ').trim();
  if(!name||/^resourceId:/i.test(name)||/^@[0-9a-fx]+$/i.test(name))return '';
  return name.slice(0,80);
 }
