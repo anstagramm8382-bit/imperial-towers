@@ -134,6 +134,24 @@ async function developerAppLimit(profile){
 function can(p,permission){return p?.role==='super_admin'||(p?.role==='admin'&&(p.permissions||[]).includes(permission))||(p?.role==='moderator'&&['apps','reports'].includes(permission));}
 function requirePermission(p,permission){if(!can(p,permission))throw Object.assign(Error('غير مصرح'),{status:403});}
 async function audit(p,action,target,changes={}){await db.from('nexora_audit_log').insert({actor_id:p.id,actor_name:p.display_name||'',action,target:String(target||''),changes});}
+function normalizeApkAppName(value){
+ if(Array.isArray(value)){
+  for(const item of value){const name=normalizeApkAppName(item);if(name)return name;}
+  return '';
+ }
+ if(value&&typeof value==='object'){
+  for(const key of ['default','en','en-US','value','text','label']){
+   if(Object.prototype.hasOwnProperty.call(value,key)){
+    const name=normalizeApkAppName(value[key]);if(name)return name;
+   }
+  }
+  return '';
+ }
+ if(typeof value!=='string')return '';
+ const name=value.replace(/\\u0000/g,'').replace(/\\s+/g,' ').trim();
+ if(!name||/^resourceId:/i.test(name)||/^@[0-9a-fx]+$/i.test(name))return '';
+ return name.slice(0,80);
+}
 async function apkInfo(key){
  const url=/^https:\/\//i.test(key)?key:await signed(key);
  const response=await fetch(url);if(!response.ok)throw Error('تعذر قراءة ملف APK');
@@ -147,7 +165,8 @@ async function apkInfo(key){
   if(head.toString()!=='PK')throw Error('الملف ليس APK صالحاً');
   const sha=crypto.createHash('sha256');for await(const chunk of fsNative.createReadStream(tmp))sha.update(chunk);
   const parsed=await new AppInfoParser(tmp).parse();const x=parsed.apk||parsed;
-  return {size:stat.size,sha256:sha.digest('hex'),name:x.application?.label||x.label||'',package:x.package||x.packageName||'',version:x.versionName||x.version||'1.0',code:Number(x.versionCode||1),minSdk:Number(x.usesSdk?.minSdkVersion||x.minSdkVersion||0)};
+  const appName=normalizeApkAppName(x.application?.label)||normalizeApkAppName(x.label)||normalizeApkAppName(parsed.application?.label);
+  return {size:stat.size,sha256:sha.digest('hex'),name:appName,package:x.package||x.packageName||'',version:x.versionName||x.version||'1.0',code:Number(x.versionCode||1),minSdk:Number(x.usesSdk?.minSdkVersion||x.minSdkVersion||0)};
  }finally{await fs.unlink(tmp).catch(()=>{});}
 }
 function applyCors(req,res){
