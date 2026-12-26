@@ -104,11 +104,11 @@ async function r2StorageStats(){
   const response=await fetch(url);
   if(!response.ok)throw Object.assign(Error('تعذر قراءة إحصائيات تخزين R2 ('+response.status+')'),{status:503});
   const xml=await response.text();
-  for(const match of xml.matchAll(/<Contents>([\\s\\S]*?)<\\/Contents>/g)){
+  for(const match of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)){
    const size=Number(xmlValue(match[1],'Size'));
    if(Number.isFinite(size)&&size>=0){bytes+=size;count++;}
   }
-  if(!/<IsTruncated>true<\\/IsTruncated>/.test(xml)){token='';break;}
+  if(!/<IsTruncated>true<\/IsTruncated>/.test(xml)){token='';break;}
   token=xmlValue(xml,'NextContinuationToken');
   if(!token)throw Object.assign(Error('تعذر إكمال قراءة ملفات R2'),{status:503});
   pages++;
@@ -552,6 +552,7 @@ module.exports=async function(req,res){
   if(a==='upload_url'||a==='image_url'){
    if(!['developer','super_admin'].includes(p.role))return send(res,403,{error:'حساب المطور غير مفعّل'});
    if(a==='upload_url'){
+    if(!r2Ready())return send(res,503,{error:'تخزين R2 غير مهيأ؛ تم إيقاف رفع APK حتى لا يتم تجاوز الحصة المشتركة.'});
     if(b.app_id){
      await ownApp(clean(b.app_id));
     }else{
