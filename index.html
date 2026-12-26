@@ -962,13 +962,13 @@ body .admin-nav button:not(.active){background:transparent!important}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
-<header><img class="store-icon" src="./icons/icon.svg" alt="أيقونة العراق ستور" width="36" height="36"><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 37</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
+<header><img class="store-icon" src="./icons/icon.svg" alt="أيقونة العراق ستور" width="36" height="36"><h2 id="brand">العراق ستور | IRAQ STORE</h2><span id="build-version" title="اذكر رقم الإصدار هذا عند الإبلاغ عن أي مشكلة">الإصدار 39</span><input id="find" type="search" placeholder="ابحث عن تطبيق أو لعبة" aria-label="بحث"></header><nav aria-label="التنقل الرئيسي">
 <a href="#" data-tab="home"><span class="ni" aria-hidden="true">⌂</span><span>الرئيسية</span></a><a href="#updates" data-tab="updates"><span class="ni" aria-hidden="true">🔔</span><span>الإشعارات</span></a><a href="#account" data-tab="account"><span class="ni" aria-hidden="true">♙</span><span>حسابي</span></a><a href="#dev" data-tab="dev"><span class="ni" aria-hidden="true">↥</span><span>المطور</span></a><a href="#admin" data-tab="admin"><span class="ni" aria-hidden="true">▦</span><span>الإدارة</span></a></nav>
 <main id="view">جار التحميل…</main><dialog id="install-dialog" aria-labelledby="install-title"><div class="install-content"><div class="install-icon" aria-hidden="true">↓</div><h2 id="install-title">ثبّت العراق ستور</h2><p>أضف المتجر إلى الشاشة الرئيسية أو سطح المكتب حتى تفتحه بسرعة مثل أي تطبيق.</p><div class="install-actions"><button id="install-now" type="button">تثبيت التطبيق</button><button id="install-later" class="install-later" type="button">ليس الآن</button></div><p id="install-help" class="install-help" hidden></p></div></dialog>
 <footer><a href="#rights">الملكية الفكرية والشروط</a><p dir="ltr">© 2026 <span class="name">العراق ستور | IRAQ STORE</span> – All Rights Reserved.<br>Ali Khalid Al-Mamouri</p></footer>
 <script>
 const STORE_NAME = 'العراق ستور | IRAQ STORE';
-const APP_VERSION = '38';
+const APP_VERSION = '39';
 // GitHub Pages hosts the storefront; Vercel hosts the API.
 const API_BASE = location.hostname.toLowerCase().endsWith('.vercel.app') ? location.origin : 'https://imperial-towers-taupe.vercel.app';
 let sb, me, cats, settings = {}, deferredInstallPrompt = null, initialHomeAppsCache = null;
@@ -1187,7 +1187,7 @@ const pages = {
       }else if(/Android/i.test(ua)){
         installHelp.textContent='على Android: افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الرابط بمتصفح Chrome.';
       }else{
-        installHelp.textContent='على الكمبيوتر: افتح قائمة Chrome أو Edge وابحث عن «تثبيت العراق ستور» أو اضغط أيقونة التثبيت بجانب شريط العنوان.';
+        installHelp.textContent='على اللابتوب في Google Chrome: اضغط ⋮ أعلى اليمين، ثم «حفظ ومشاركة» (Save and share)، ثم «تثبيت الصفحة كتطبيق» (Install page as app). إذا لم يظهر الخيار، حدّث الصفحة وافتح رابط المتجر الرسمي عبر HTTPS.';
       }
     };
     if(isAdmin) $('#open-admin-workspace').onclick=()=>{location.hash='admin';};
