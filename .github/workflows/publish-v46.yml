@@ -1,0 +1,49 @@
+name: Publish Iraq Store v46
+on:
+  workflow_dispatch:
+  push:
+    branches: [Flow]
+    paths: ['iraq-store-v46.zip']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Flow archive
+        uses: actions/checkout@v4
+        with:
+          ref: Flow
+          path: source
+      - name: Checkout published branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract and validate v46
+        run: |
+          set -euo pipefail
+          mkdir extracted
+          unzip -q source/iraq-store-v46.zip -d extracted
+          INDEX="$(find extracted -type f -name index.html -print -quit)"
+          test -n "$INDEX"
+          ROOT="$(dirname "$INDEX")"
+          echo "Using release root: $ROOT"
+          test -s "$INDEX"
+          echo "Release files:"
+          find "$ROOT" -type f -printf '%P (%s bytes)\n' | sort | head -200
+          rsync -a --delete --exclude='.git' --exclude='.env' --exclude='.env.*' --exclude='node_modules' --exclude='iraq-store-v*.zip' "$ROOT/" site/
+      - name: Publish to main
+        working-directory: site
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 0
+          fi
+          git commit -m "Publish Iraq Store v46"
+          git push origin HEAD:main
